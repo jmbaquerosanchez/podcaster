@@ -1,0 +1,49 @@
+.table {
+  /* On a narrow screen, the titles need the space more */
+  --cell-padding: var(--space-xs);
+
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-s);
+}
+
+@media (width >= 30rem) {
+  .table {
+    --cell-padding: var(--space-s);
+  }
+}
+
+.caption {
+  padding: 0 var(--cell-padding) var(--space-s);
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: var(--space-s) var(--cell-padding);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table tbody tr {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.table tbody tr:nth-child(odd) {
+  background-color: var(--color-stripe);
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+/* Only the titles take more than one line */
+.date,
+.table .duration {
+  white-space: nowrap;
+}
+
+.table .duration {
+  text-align: end;
+}

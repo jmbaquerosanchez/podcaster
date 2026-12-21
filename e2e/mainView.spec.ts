@@ -111,7 +111,7 @@ test('on entering, only the images near the screen are requested, and the others
   await expect.poll(() => requested).toContain(last);
 });
 
-test('a card leads to the URL of its podcast without reloading the document', async ({
+test('a card opens its podcast without reloading the document', async ({
   page,
 }) => {
   await page.goto('/');
@@ -121,6 +121,9 @@ test('a card leads to the URL of its podcast without reloading the document', as
   await page.getByRole('link', { name: /^Song Exploder/ }).click();
 
   await expect(page).toHaveURL('/podcast/788236947');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Song Exploder',
+  );
   expect(reloads).toBe(0);
 });
 

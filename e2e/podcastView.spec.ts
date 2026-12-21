@@ -1,0 +1,189 @@
+import type { Locator } from '@playwright/test';
+import { http, HttpResponse } from 'msw';
+import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
+import { topPodcastsUrl } from '../src/test/handlers';
+import { expect, test } from './fixtures';
+
+test('the sidebar is next to the episodes on desktop and above them on a mobile', async ({
+  page,
+}) => {
+  await page.goto('/podcast/788236947');
+  const sidebar = await box(page.getByText('Description:'));
+  const episodes = await box(page.getByRole('table'));
+
+  const { width } = page.viewportSize() ?? { width: 0 };
+  if (width < 720) {
+    expect(sidebar.y).toBeLessThan(episodes.y);
+    expect(sidebar.x).toBeLessThan(episodes.x + episodes.width);
+  } else {
+    expect(sidebar.x + sidebar.width).toBeLessThan(episodes.x);
+  }
+});
+
+test('the table shows its three columns, also on a mobile', async ({
+  page,
+}) => {
+  await page.goto('/podcast/788236947');
+  const { width = 0 } = page.viewportSize() ?? {};
+
+  for (const name of ['Title', 'Date', 'Duration']) {
+    const header = page.getByRole('columnheader', { name });
+    await expect(header).toBeVisible();
+    const { x, width: ownWidth } = await box(header);
+    expect(x + ownWidth).toBeLessThanOrEqual(width);
+  }
+});
+
+test('the keyboard reaches each episode, shows the focus and opens it without reloading the document', async ({
+  page,
+}) => {
+  await page.goto('/podcast/1043486594');
+  const episode = page.getByRole('link', { name: /^ETO Podcast, Episode 2/ });
+  await expect(episode).toBeVisible();
+  let reloads = 0;
+  page.on('domcontentloaded', () => (reloads += 1));
+
+  // The title of the app, the podcast and its author go first.
+  for (let presses = 0; presses < 4; presses += 1) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(episode).toBeFocused();
+  await expect(episode).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL('/podcast/1043486594/episode/1000375866321');
+  expect(reloads).toBe(0);
+});
+
+test('jumping in the history from one podcast to another shows the other one', async ({
+  page,
+}) => {
+  await page.goto('/podcast/1043486594');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('podcast – Opera that moves');
+  await page.getByRole('link', { name: 'Podcaster' }).click();
+  await page.getByRole('link', { name: /^Song Exploder/ }).click();
+  await expect(heading).toHaveText('Song Exploder');
+
+  // Over the main view, so the view of a podcast does not close in between.
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+
+  await expect(heading).toHaveText('podcast – Opera that moves');
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole('table')).toContainText(
+    'Autumn 2015 season podcast',
+  );
+});
+
+test.describe('the description', () => {
+  test('on a mobile, a long one is cut, and «Show more» below it shows it whole', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'On desktop it is always whole');
+    await page.goto('/podcast/788236947');
+    const description = page.getByText(/^Song Exploder is a podcast/);
+    const showMore = page.getByRole('button', { name: 'Show more' });
+
+    expect(await isCut(description)).toBe(true);
+    const { y, height } = await box(description);
+    expect((await box(showMore)).y).toBeGreaterThanOrEqual(y + height);
+
+    await showMore.click();
+
+    expect(await isCut(description)).toBe(false);
+    expect((await box(description)).height).toBeGreaterThan(height);
+  });
+
+  test('on desktop, even the longest one in the list is whole and without a button', async ({
+    page,
+    isMobile,
+    network,
+  }) => {
+    test.skip(isMobile, 'On a mobile a long one is cut');
+    const [longest = ''] = topPodcasts.feed.entry
+      .map(({ summary }) => summary.label)
+      .sort((one, other) => other.length - one.length);
+    network.use(listWithDescription(longest));
+    await page.goto('/podcast/788236947');
+    const description = page.getByText(longest.slice(0, 50));
+
+    await expect(description).toBeVisible();
+    expect(await isCut(description)).toBe(false);
+    await expect(page.getByRole('button')).toHaveCount(0);
+  });
+
+  test('a short one is whole and without a button', async ({
+    page,
+    network,
+  }) => {
+    network.use(listWithDescription('Musicians take apart their songs.'));
+    await page.goto('/podcast/788236947');
+    const description = page.getByText('Musicians take apart their songs.');
+
+    await expect(description).toBeVisible();
+    expect(await isCut(description)).toBe(false);
+    await expect(page.getByRole('button')).toHaveCount(0);
+  });
+
+  test('on a mobile, the keyboard expands it and cuts it again, and the button says whether it is expanded', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'On desktop there is no button');
+    await page.goto('/podcast/788236947');
+    const description = page.getByText(/^Song Exploder is a podcast/);
+    await expect(description).toBeVisible();
+    const collapsed = page.getByRole('button', {
+      name: 'Show more',
+      expanded: false,
+    });
+    const expanded = page.getByRole('button', {
+      name: 'Show less',
+      expanded: true,
+    });
+
+    // The title of the app, the podcast and its author go first.
+    for (let presses = 0; presses < 4; presses += 1) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(collapsed).toBeFocused();
+    await expect(collapsed).toHaveCSS('outline-style', 'solid');
+
+    await page.keyboard.press('Enter');
+    await expect(expanded).toBeFocused();
+    expect(await isCut(description)).toBe(false);
+
+    await page.keyboard.press('Space');
+    await expect(collapsed).toBeFocused();
+    expect(await isCut(description)).toBe(true);
+  });
+});
+
+/** The list, with another description for Song Exploder. */
+function listWithDescription(description: string) {
+  const entry = topPodcasts.feed.entry.map((podcast) =>
+    podcast.id.attributes['im:id'] === '788236947'
+      ? { ...podcast, summary: { label: description } }
+      : podcast,
+  );
+  return http.get(topPodcastsUrl, () =>
+    HttpResponse.json({ feed: { ...topPodcasts.feed, entry } }),
+  );
+}
+
+/** Whether part of its text does not fit in its box, and so it is not seen. */
+function isCut(locator: Locator) {
+  return locator.evaluate(
+    (element) => element.scrollHeight > element.clientHeight,
+  );
+}
+
+async function box(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const found = await locator.boundingBox();
+  if (!found) throw new Error('It is not on the page');
+  return found;
+}

@@ -1,0 +1,32 @@
+.view {
+  display: grid;
+  gap: var(--space-l);
+}
+
+@media (width >= 45rem) {
+  .view {
+    grid-template-columns: minmax(13rem, 25%) minmax(0, 1fr);
+    column-gap: var(--space-sidebar);
+    align-items: start;
+  }
+}
+
+.total,
+.episodes {
+  box-shadow: var(--shadow-card);
+}
+
+.total {
+  margin: 0 0 var(--space-l);
+  padding: var(--space-s) var(--space-m);
+  font-size: var(--font-size-l);
+}
+
+.episodes {
+  padding: var(--space-m) var(--space-s);
+}
+
+.empty {
+  margin: 0;
+  padding-inline: var(--space-s);
+}

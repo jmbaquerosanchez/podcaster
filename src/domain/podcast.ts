@@ -11,3 +11,21 @@ export interface Podcast {
 
 /** The most popular music podcasts according to Apple, in order. */
 export type TopPodcasts = Podcast[];
+
+export interface Episode {
+  id: string;
+  title: string;
+  description?: string;
+  /** In ISO 8601. */
+  publishedAt: string;
+  /** In milliseconds. */
+  duration?: number;
+  audioUrl: string;
+}
+
+/** A podcast with its latest episodes, the newest first. It may have more of them in total. */
+export interface PodcastDetail {
+  podcast: Podcast;
+  totalEpisodes: number;
+  episodes: Episode[];
+}

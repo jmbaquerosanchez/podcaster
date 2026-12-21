@@ -3,7 +3,12 @@ import { createServer, type AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
 import { delay, http, HttpResponse, type RequestHandler } from 'msw';
 import type { Page } from '@playwright/test';
-import { apiUrl, topPodcastsUrl } from '../src/test/handlers';
+import songExploder from '../src/test/apple/songExploder.json' with { type: 'json' };
+import {
+  apiUrl,
+  podcastDetailRequest,
+  topPodcastsUrl,
+} from '../src/test/handlers';
 import { expect, test } from './fixtures';
 import { horizontalOverflow } from './horizontalOverflow';
 
@@ -44,6 +49,47 @@ const views: View[] = [
     responses: [
       http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
     ],
+  },
+  {
+    name: 'a podcast',
+    path: '/podcast/788236947',
+    heading: 'Song Exploder',
+    content: 'Showing the latest 20',
+  },
+  {
+    name: 'a podcast out of the list, without a description',
+    path: '/podcast/1043486594',
+    heading: 'podcast – Opera that moves',
+    content: 'Autumn 2015 season podcast',
+  },
+  {
+    name: 'a podcast without episodes',
+    path: '/podcast/788236947',
+    heading: 'Song Exploder',
+    content: 'No episodes available',
+    responses: [
+      http.get(podcastDetailRequest('788236947'), () =>
+        HttpResponse.json({ results: songExploder.results.slice(0, 1) }),
+      ),
+    ],
+  },
+  {
+    name: 'a podcast when Apple fails',
+    path: '/podcast/788236947',
+    heading: 'Podcast',
+    content: 'Something went wrong. Please try again later.',
+    logsError: true,
+    responses: [
+      http.get(podcastDetailRequest('788236947'), () =>
+        HttpResponse.json({}, { status: 503 }),
+      ),
+    ],
+  },
+  {
+    name: 'a podcast that does not exist',
+    path: '/podcast/404',
+    heading: 'Not found',
+    content: 'See the top podcasts',
   },
   {
     name: 'a page that does not exist',
@@ -116,6 +162,23 @@ test('the main view that is loading has no violations of WCAG 2.2 AA', async ({
 }) => {
   network.use(http.get(topPodcastsUrl, () => delay('infinite')));
   await page.goto('/');
+  await expect(page.getByRole('progressbar')).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(wcag22aa)
+    .analyze();
+
+  expect(violations).toEqual([]);
+});
+
+test('a podcast that is loading has no violations of WCAG 2.2 AA', async ({
+  page,
+  network,
+}) => {
+  network.use(
+    http.get(podcastDetailRequest('788236947'), () => delay('infinite')),
+  );
+  await page.goto('/podcast/788236947');
   await expect(page.getByRole('progressbar')).toBeVisible();
 
   const { violations } = await new AxeBuilder({ page })
