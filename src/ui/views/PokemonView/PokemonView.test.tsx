@@ -39,7 +39,7 @@ describe('the Pokémon', () => {
     renderApp('/pokemon/pikachu');
 
     await waitFor(() => {
-      expect(document.title).toBe('Pikachu | spa-boilerplate');
+      expect(document.title).toBe('Pikachu | Podcaster');
     });
   });
 });
@@ -76,9 +76,7 @@ describe('loading', () => {
       await screen.findByRole('link', { name: /^Pikachu/ }),
     );
     await screen.findByRole('heading', { name: 'Pikachu' });
-    await userEvent.click(
-      screen.getByRole('link', { name: 'spa-boilerplate' }),
-    );
+    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
     const request = vi.spyOn(globalThis, 'fetch');
 
     await userEvent.click(screen.getByRole('link', { name: /^Pikachu/ }));
@@ -96,7 +94,7 @@ describe('when there is no Pokémon to show', () => {
       await screen.findByRole('heading', { level: 1, name: 'Not found' }),
     ).toBeVisible();
     await waitFor(() => {
-      expect(document.title).toBe('Not found | spa-boilerplate');
+      expect(document.title).toBe('Not found | Podcaster');
     });
   });
 
@@ -116,7 +114,7 @@ describe('when there is no Pokémon to show', () => {
       screen.getByRole('heading', { level: 1, name: 'Pokémon' }),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(document.title).toBe('Pokémon | spa-boilerplate');
+      expect(document.title).toBe('Pokémon | Podcaster');
     });
     expect(logged).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({

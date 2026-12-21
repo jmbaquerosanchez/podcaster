@@ -83,7 +83,7 @@ test.describe('navigation indicator', () => {
     await page.goto('/pokemon/pikachu');
     await expect(indicator(page)).toBeVisible();
     const header = page.getByRole('banner');
-    const title = page.getByRole('link', { name: 'spa-boilerplate' });
+    const title = page.getByRole('link', { name: 'Podcaster' });
     const before = {
       header: await header.boundingBox(),
       title: await title.boundingBox(),

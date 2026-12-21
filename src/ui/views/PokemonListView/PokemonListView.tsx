@@ -11,7 +11,7 @@ import styles from './PokemonListView.module.css';
 const skeletonCards = Array.from({ length: listLength }, (_, index) => index);
 
 /**
- * Setting: how many images load at once, without waiting for Chrome to lay out the page: the three
+ * How many images load at once, without waiting for Chrome to lay out the page: the three
  * rows that fit on a desktop screen. The others load when the user gets close to them.
  */
 const eagerImages = 24;

@@ -8,13 +8,42 @@ import tseslint from 'typescript-eslint';
 const outsideData = 'Only the data layer reaches the network and the storage.';
 
 /**
- * Setting: the libraries that the project does without. The rule marks the restriction more than
- * it guarantees it: a CSS framework like Tailwind is not imported, so it gets through.
+ * The libraries that the project does without. The rule marks the restriction more than it
+ * guarantees it: it only knows the usual ones, and a CSS framework like Tailwind is not imported.
  */
 const forbiddenLibraries = [
   {
     group: ['styled-components', '@emotion/*'],
     message: 'The styles go in CSS Modules.',
+  },
+  {
+    group: [
+      '@mui/*',
+      '@chakra-ui/*',
+      '@mantine/*',
+      '@radix-ui/*',
+      'radix-ui',
+      '@headlessui/*',
+      'antd',
+      'bootstrap',
+      'react-bootstrap',
+    ],
+    message: 'The components are written from scratch.',
+  },
+  {
+    group: [
+      'redux',
+      'react-redux',
+      '@reduxjs/*',
+      'zustand',
+      'jotai',
+      'recoil',
+      'valtio',
+      'mobx',
+      'mobx-react',
+      'mobx-react-lite',
+    ],
+    message: 'The shared state goes in contexts of React.',
   },
 ];
 
@@ -44,7 +73,7 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.strict],
   },
 
-  // The layers, explained in the README: what each one may import.
+  // The layers: what each one may import.
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { boundaries },

@@ -21,7 +21,7 @@ test('without an entry there is nothing to read', () => {
 test('an entry has the version of its format, the date of the request and the data', () => {
   saveToCache('greeting', 'hello', noon);
 
-  const text = localStorage.getItem('spa-boilerplate:greeting') ?? '';
+  const text = localStorage.getItem('podcaster:greeting') ?? '';
   expect(JSON.parse(text)).toEqual({
     version: 1,
     requestedAt: noon,
@@ -39,10 +39,10 @@ test.for([
   ['has no version', entry({ version: undefined })],
 ] as const)('an entry that %s does not count', ([, text]) => {
   vi.setSystemTime(noon);
-  localStorage.setItem('spa-boilerplate:greeting', entry({}));
+  localStorage.setItem('podcaster:greeting', entry({}));
   expect(readFromCache('greeting', v.string())).toBe('hello');
 
-  localStorage.setItem('spa-boilerplate:greeting', text);
+  localStorage.setItem('podcaster:greeting', text);
 
   expect(readFromCache('greeting', v.string())).toBeUndefined();
 });
@@ -52,13 +52,13 @@ describe('without space for a new entry', () => {
 
   test('deletes the ones that can no longer be read, and saves it', () => {
     saveToCache('expired', large, noon);
-    localStorage.setItem('spa-boilerplate:old', entry({ version: 0 }));
+    localStorage.setItem('podcaster:old', entry({ version: 0 }));
     vi.setSystemTime('2026-12-18T12:00:00Z');
 
     saveToCache('new', large, Date.now());
 
     expect(readFromCache('new', v.string())).toBe(large);
-    expect(Object.keys(localStorage)).toEqual(['spa-boilerplate:new']);
+    expect(Object.keys(localStorage)).toEqual(['podcaster:new']);
   });
 
   test('keeps the ones that are still valid and those of other apps, even if it does not fit', () => {

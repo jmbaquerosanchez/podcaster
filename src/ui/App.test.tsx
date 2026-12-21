@@ -18,9 +18,7 @@ describe('header', () => {
     renderApp('/does/not/exist');
 
     const header = within(screen.getByRole('banner'));
-    await userEvent.click(
-      header.getByRole('link', { name: 'spa-boilerplate' }),
-    );
+    await userEvent.click(header.getByRole('link', { name: 'Podcaster' }));
 
     expect(
       screen.getByRole('heading', { name: 'The first 151 Pokémon' }),
@@ -31,11 +29,11 @@ describe('header', () => {
 describe('changing view', () => {
   test('changes the page title', async () => {
     renderApp('/does/not/exist');
-    expect(document.title).toBe('Not found | spa-boilerplate');
+    expect(document.title).toBe('Not found | Podcaster');
 
     await userEvent.click(homeLink());
 
-    expect(document.title).toBe('The first 151 Pokémon | spa-boilerplate');
+    expect(document.title).toBe('The first 151 Pokémon | Podcaster');
   });
 
   test('moves the focus to the heading of the new view', async () => {
@@ -59,7 +57,7 @@ describe('changing view', () => {
     await waitFor(() => {
       expect(heading).toHaveFocus();
     });
-    expect(document.title).toBe('Pikachu | spa-boilerplate');
+    expect(document.title).toBe('Pikachu | Podcaster');
   });
 
   test('when the new view fails to load, the focus also moves to its heading', async () => {
@@ -92,7 +90,7 @@ describe('changing view', () => {
 
     // The heading gives the page its title when it could also have taken the focus.
     await waitFor(() => {
-      expect(document.title).toBe('Pikachu | spa-boilerplate');
+      expect(document.title).toBe('Pikachu | Podcaster');
     });
     expect(document.body).toHaveFocus();
   });
@@ -253,7 +251,7 @@ describe('announcing the load to screen readers', () => {
 });
 
 function homeLink() {
-  return screen.getByRole('link', { name: 'spa-boilerplate' });
+  return screen.getByRole('link', { name: 'Podcaster' });
 }
 
 function indicator() {

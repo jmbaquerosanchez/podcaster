@@ -95,7 +95,7 @@ describe('cache', () => {
 
   test('a saved Pokémon that is not valid does not count', async () => {
     const pokemon = await fetchPokemon('pikachu', signal);
-    const key = 'spa-boilerplate:pokemon:pikachu';
+    const key = 'podcaster:pokemon:pikachu';
     const entry = JSON.parse(localStorage.getItem(key) ?? '{}') as object;
 
     localStorage.setItem(

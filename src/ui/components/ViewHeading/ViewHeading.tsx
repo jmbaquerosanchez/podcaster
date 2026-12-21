@@ -20,7 +20,7 @@ export function ViewHeading({
   const ref = useViewFocus();
 
   useEffect(() => {
-    document.title = `${title} | spa-boilerplate`;
+    document.title = `${title} | Podcaster`;
   }, [title]);
 
   return (

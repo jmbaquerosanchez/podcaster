@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The sequence of "Before pushing" in the README, in the same order.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15

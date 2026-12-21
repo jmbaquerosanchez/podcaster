@@ -27,7 +27,7 @@ export default defineConfig({
     },
     {
       name: 'mobile',
-      // Setting: 320 pixels is the narrowest width the app supports.
+      // 320 pixels is the narrowest width the app supports.
       use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 } },
     },
   ],

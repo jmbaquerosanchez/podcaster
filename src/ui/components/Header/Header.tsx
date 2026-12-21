@@ -6,7 +6,7 @@ export function Header() {
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.title}>
-        spa-boilerplate
+        Podcaster
       </Link>
       <NavigationIndicator />
     </header>

@@ -1,15 +1,16 @@
-/* Setting: the palette, the spacings and the typography. Every other style takes them from here. */
+/* The palette, the spacings and the typography. Every other style takes them from here. */
 :root {
   --color-background: #fff;
   /* What is seen until the images arrive, and the bars of the skeleton */
-  --color-placeholder: #f3e9e9;
-  /* The three colours of text reach the 4.5:1 of WCAG 2.2 AA on the background */
-  --color-text: #222;
-  --color-text-muted: #75605f;
-  --color-link: #a8323a;
-  --color-border: #e2d3d3;
+  --color-placeholder: #eee;
+  --color-text: #333;
+  /* Grey of the design for the authors, darkened to reach 4.5:1 */
+  --color-text-muted: #767676;
+  /* Bootstrap 3 blue of the design, darkened to reach 4.5:1 also on the grey rows of a table */
+  --color-link: #3177b2;
+  --color-border: #eee;
 
-  --shadow-card: 0 0.125rem 0.375rem rgb(0 0 0 / 20%);
+  --shadow-card: 0 0.125rem 0.375rem rgb(0 0 0 / 25%);
 
   --space-xs: 0.25rem;
   --space-s: 0.5rem;
