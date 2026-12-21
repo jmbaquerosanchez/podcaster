@@ -103,7 +103,7 @@ test('coming back shows the Pokémon at once, without asking the API again', asy
   await leaveWhenLoaded();
   const request = vi.spyOn(globalThis, 'fetch');
 
-  await userEvent.click(screen.getByRole('link', { name: 'spa-boilerplate' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
   expect(screen.getAllByRole('listitem')).toHaveLength(151);
   expect(skeletonCards()).toHaveLength(0);
@@ -123,9 +123,7 @@ describe('coming back after 24 hours', () => {
         HttpResponse.json({ results: [ivysaur] }),
       ),
     );
-    await userEvent.click(
-      screen.getByRole('link', { name: 'spa-boilerplate' }),
-    );
+    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByText('Ivysaur')).toBeInTheDocument();
@@ -143,9 +141,7 @@ describe('coming back after 24 hours', () => {
         HttpResponse.json({}, { status: 503 }),
       ),
     );
-    await userEvent.click(
-      screen.getByRole('link', { name: 'spa-boilerplate' }),
-    );
+    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();

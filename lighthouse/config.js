@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 
-/** Setting: the views to audit. To add one, add its path. */
+/** The views to audit. To add one, add its path. */
 export const paths = ['/', '/pokemon/pikachu'];
 
 const origin = 'http://localhost:4173';
@@ -44,7 +44,7 @@ export function lighthouseConfig(profile, level) {
       },
       assert: {
         includePassedAssertions: true,
-        // Setting: the lowest scores, out of 1.
+        // The lowest scores, out of 1.
         assertions: {
           'categories:performance': atLeast(0.95),
           'categories:accessibility': atLeast(1),

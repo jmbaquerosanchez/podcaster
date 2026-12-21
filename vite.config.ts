@@ -5,6 +5,14 @@ import vercel from './vercel.json' with { type: 'json' };
 
 export default defineConfig({
   plugins: [react(), previewAsVercel()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Production serves its JavaScript concatenated, even if a dependency uses import().
+        codeSplitting: false,
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

@@ -1,28 +1,33 @@
-# Code conventions
+# Convenciones de código
 
-The ones that ESLint checks are only in `eslint.config.js`: the layers, the libraries that the project does without, no `export default`, no `index.ts`, `test` instead of `it`, and `console` only in `src/data/logError.ts`. The others are here. Some of them are also checked on their own, and say so: the CSS ones, by Stylelint, and that every view has a test.
+Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las librerías de las que prescinde el proyecto, sin `export default`, sin `index.ts`, `test` en vez de `it` y `console` solo en `src/data/logError.ts`. Aquí están las demás. Algunas también se comprueban solas, y lo dicen: las de CSS, con Stylelint, y que toda vista lleve test.
 
-## Folders of `src/ui`
+## Idiomas
 
-| Folder | What goes in it |
+- **En inglés**, el código (identificadores, comentarios, tests y mensajes) y los textos visibles de la app.
+- **En español**, la documentación, los issues, los PRs y los commits. El prefijo de Conventional Commits va en inglés.
+
+## Carpetas de `src/ui`
+
+| Carpeta | Qué va en ella |
 |---|---|
-| `views/` | One view per route, with the suffix `View`: `PokemonListView` |
-| `components/` | The components that the views use |
-| `hooks/` | The interface hooks. The ones that request data go in `src/data`, as `use*.ts` |
-| `contexts/` | The state shared by distant components, or kept when the view changes |
+| `views/` | Una vista por ruta, con el sufijo `View`: `NotFoundView` |
+| `components/` | Los componentes que usan las vistas |
+| `hooks/` | Los hooks de interfaz. Los que piden datos van en `src/data`, como `use*.ts` |
+| `contexts/` | El estado que se comparte entre componentes alejados o que se conserva al cambiar de vista |
 
-- **Each view and each component has its own folder**, with its same name and with its CSS and its test inside: `Header/Header.tsx` and `Header/Header.module.css`. Also if for now there is only a `.tsx`, so that no file has to move when the rest are added.
-- **Each context is a single file**, which exports its provider and its hooks: `NavigationContext.tsx`, with `NavigationProvider` and `useNavigationStatus`. It has no folder of its own, because it has no CSS and it is tested through the views.
-- **Every view has a test**, and `src/ui/views/views.test.ts` fails if one lacks it. A component or a hook, only in the case that the *View* seam of [Tests](#tests) describes.
+- **Cada vista y cada componente tiene su carpeta**, con su mismo nombre y con su CSS y su test dentro: `Header/Header.tsx` y `Header/Header.module.css`. También si de momento solo hay un `.tsx`, para no mover archivos al añadir el resto.
+- **Cada contexto es un solo archivo**, que exporta su proveedor y sus hooks: `NavigationContext.tsx`, con `NavigationProvider` y `useNavigationStatus`. No tiene carpeta propia porque no lleva CSS y se prueba desde las vistas.
+- **Toda vista lleva test**, y `src/ui/views/views.test.ts` falla si a una le falta. Un componente o un hook, solo en el caso que dice la costura *Vista* de [Tests](#tests).
 
-## Components
+## Componentes
 
-- One component per file, written as a named function: `export function Header()`.
-- The props, in an `interface` with the name of the component: `ViewHeadingProps`.
+- Un componente por archivo, escrito como función con nombre: `export function Header()`.
+- Las props, en una `interface` con el nombre del componente: `ViewHeadingProps`.
 
-## Data and errors
+## Datos y errores
 
-- **A data hook returns a single `status`, and the data only when there are some.** That way TypeScript does not let anyone read them too early, nor have data and an error at the same time. It is the type `Result` of `src/data/result.ts`:
+- **Un hook de datos devuelve un solo `status`, y los datos solo cuando los hay.** Así TypeScript no deja leerlos antes de tiempo ni tener datos y error a la vez. Es el tipo `Result` de `src/data/result.ts`:
 
   ```ts
   type Result<T> =
@@ -31,32 +36,31 @@ The ones that ESLint checks are only in `eslint.config.js`: the layers, the libr
     | { status: 'success'; data: T };
   ```
 
-- **Errors are logged in the `data` layer, with `logError`**, which writes the message and the trace. When the view receives `status: 'error'` they are already in the console, and all it has left to do is show the sentence.
+- **Los errores se registran en la capa `data`, con `logError`**, que escribe el mensaje y la traza. Cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
 
 ## CSS
 
-Stylelint checks all of them except the one about `visuallyHidden` (`stylelint.config.js`). An exception carries a `stylelint-disable` comment with its reason after `--`, like the `1px` of `visuallyHidden`.
+Stylelint comprueba todas salvo la de `visuallyHidden` (`stylelint.config.js`). Una excepción lleva un comentario `stylelint-disable` con su motivo después de `--`, como el `1px` de `visuallyHidden`.
 
-- Classes, in camelCase: `.cardTitle`.
-- What only screen readers read has `className="visuallyHidden"`, the only global class. It is in `src/ui/global.css`.
-- Colours, spacings and typography come from the variables of `src/ui/global.css`. If one is missing, it is added there.
-- Sizes, in `rem`, so that they grow with the font size of the user. Borders, in pixels.
+- Las clases, en camelCase: `.cardTitle`.
+- Lo que solo leen los lectores de pantalla lleva `className="visuallyHidden"`, la única clase global. Está en `src/ui/global.css`.
+- Los colores, los espaciados y la tipografía salen de las variables de `src/ui/global.css`. Si falta una, se añade ahí.
+- Las medidas, en `rem`, para que crezcan con el tamaño de letra del usuario. Los bordes, en píxeles.
 
 ## Tests
 
-Each behaviour is tested at the cheapest of the three seams that can observe it:
+Cada comportamiento se prueba en la más barata de las tres costuras que pueda observarlo:
 
-| Seam | What is tested there | Where its tests and doubles live | Command for one file |
+| Costura | Qué se prueba ahí | Dónde están sus tests y sus dobles | Comando para un archivo |
 |---|---|---|---|
-| Module | The logic without React, through the public interface of each module: the data of the API turned into ours, the cache and its expiry with the clock under control, and the rules of `src/domain`. | `src/**/*.test.ts`, next to their module. The doubles, in `src/test/`: fixed responses of the API served at the HTTP boundary, not a double of our modules | `npm test -- <file>` |
-| View | What the user sees and does on a route, mounted with its router and its contexts in a simulated browser. Components and hooks are tested through it. One has its own test only if it has logic of its own with cases that are hard to provoke from the screen; if it only paints what it receives, its view covers it. | `src/**/*.test.tsx`, next to the view, the component or the hook, with the same doubles of `src/test/` | `npm test -- <file>` |
-| Browser | Only what the other two cannot observe, in Chrome and with the production build: that navigating does not reload the document, that each URL opens directly, that the console stays clean, that it can be used with the keyboard, that nothing moves while it loads and that axe finds no violations of WCAG 2.2 AA. axe goes here and not in View because the simulated browser does not compute colours and would miss contrast failures; it goes through each view and each state (error, not found), at desktop and mobile sizes. | `e2e/*.spec.ts`. The requests to the API are intercepted with the same fixed responses of `src/test/` | `npm run test:e2e -- <file>` |
+| Módulo | La lógica sin React, por la interfaz pública de cada módulo: los datos de la API convertidos en los nuestros, la caché y su caducidad con el reloj controlado, y las reglas de `src/domain`. | `src/**/*.test.ts`, junto a su módulo. Los dobles, en `src/test/`: respuestas fijas de la API servidas en la frontera HTTP, no un doble de nuestros módulos | `npm test -- <file>` |
+| Vista | Lo que el usuario ve y hace en una ruta, montada con su router y sus contextos en un navegador simulado. Los componentes y los hooks se prueban a través de ella. Uno tiene su propio test solo si tiene lógica propia con casos que desde la pantalla cuesta provocar; si solo pinta lo que recibe, lo cubre su vista. | `src/**/*.test.tsx`, junto a la vista, el componente o el hook, con los mismos dobles de `src/test/` | `npm test -- <file>` |
+| Navegador | Solo lo que las otras dos no pueden observar, en Chrome y con la build de producción: que navegar no recarga el documento, que cada URL se abre directamente, que la consola queda limpia, que se puede usar con teclado, que nada se mueve al cargar y que axe no encuentra infracciones de WCAG 2.2 AA. axe va aquí y no en Vista porque el navegador simulado no calcula colores y no vería los fallos de contraste; pasa por cada vista y cada estado (error, no encontrado), en tamaño de escritorio y de móvil. | `e2e/*.spec.ts`. Las peticiones a la API se interceptan con las mismas respuestas fijas de `src/test/` | `npm run test:e2e -- <file>` |
 
-- The name says what is observed, not how it is done: «links to the list».
-- A view is mounted with `renderApp(path)`, which includes the router and the contexts.
-- Elements are found by their role and their accessible name.
+- El nombre dice lo que se observa, no cómo está hecho: «links to the main view».
+- Una vista se monta con `renderApp(ruta)`, que incluye el router y los contextos.
+- Los elementos se buscan por su rol y su nombre accesible.
 
-## Comments
+## Comentarios
 
-- They explain a why that the code cannot tell.
-- A value that a new project may want to change carries `Setting:` in its comment, so that `git grep -n 'Setting:'` finds them all. The README lists them.
+- Explican un porqué que el código no puede contar.

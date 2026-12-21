@@ -4,11 +4,8 @@ import { hasExpired } from '../domain/expiration';
 /** Goes up every time the type of any of the saved data changes. */
 const version = 1;
 
-/**
- * Setting: tells the entries of the app apart from those of others on the same origin, like
- * localhost.
- */
-const prefix = 'spa-boilerplate:';
+/** Tells the entries of the app apart from those of others on the same origin, like localhost. */
+const prefix = 'podcaster:';
 
 const EntrySchema = v.object({
   version: v.literal(version),

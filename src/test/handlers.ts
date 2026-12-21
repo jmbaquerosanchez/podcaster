@@ -4,7 +4,7 @@ import pikachu from './pokeapi/pikachu.json' with { type: 'json' };
 import pokemonList from './pokeapi/pokemonList.json' with { type: 'json' };
 
 /**
- * Setting: the address of the API and the host of its images, for the tests and Lighthouse. None of
+ * The address of the API and the host of its images, for the tests and Lighthouse. None of
  * them writes the addresses again.
  */
 export const apiUrl = 'https://pokeapi.co/api/v2';

@@ -107,13 +107,13 @@ test('saves the Pokémon, not the response of the API', async () => {
 test('a saved list with a Pokémon that is not valid does not count', async () => {
   const [first] = await fetchPokemonList(signal);
   const damaged = { ...savedList(), data: [{ ...first, name: 42 }] };
-  localStorage.setItem('spa-boilerplate:pokemonList', JSON.stringify(damaged));
+  localStorage.setItem('podcaster:pokemonList', JSON.stringify(damaged));
 
   expect(cachedPokemonList()).toBeUndefined();
 });
 
 function savedList() {
-  const text = localStorage.getItem('spa-boilerplate:pokemonList') ?? '{}';
+  const text = localStorage.getItem('podcaster:pokemonList') ?? '{}';
   return JSON.parse(text) as object;
 }
 

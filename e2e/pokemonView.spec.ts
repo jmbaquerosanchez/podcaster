@@ -22,7 +22,7 @@ test('jumping in the history from one Pokémon to another shows the other one', 
   await page.goto('/pokemon/mr-mime');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toHaveText('Mr-mime');
-  await page.getByRole('link', { name: 'spa-boilerplate' }).click();
+  await page.getByRole('link', { name: 'Podcaster' }).click();
   await page.getByRole('link', { name: /^Pikachu/ }).click();
   await expect(heading).toHaveText('Pikachu');
 

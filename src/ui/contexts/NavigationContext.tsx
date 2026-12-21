@@ -18,7 +18,7 @@ interface NavigationProviderProps {
 }
 
 /**
- * Setting: how long the indicator is shown at least, in milliseconds. With the data in the cache,
+ * How long the indicator is shown at least, in milliseconds. With the data in the cache,
  * the change is too fast to be noticed.
  */
 const shortestChange = 300;

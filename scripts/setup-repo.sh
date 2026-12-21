@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Configures on GitHub the repository of a project created from this template. It can run again:
-# each step sets the same values.
+# Configures the repository on GitHub. It can run again: each step sets the same values.
 #
 # It needs the GitHub CLI, logged in with permission to administer the repository, and it runs from
 # the clone, whose origin is the repository. main has to exist on GitHub already.

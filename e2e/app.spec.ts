@@ -204,7 +204,7 @@ test('the keyboard reaches the links, shows the focus and navigates without relo
   page.on('domcontentloaded', () => (reloads += 1));
 
   await page.keyboard.press('Tab');
-  const title = page.getByRole('link', { name: 'spa-boilerplate' });
+  const title = page.getByRole('link', { name: 'Podcaster' });
   await expect(title).toBeFocused();
   await expect(title).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
@@ -220,7 +220,7 @@ test('the content does not move sideways when the scrollbar appears', async ({
   page,
 }) => {
   await page.goto('/');
-  const title = page.getByRole('link', { name: 'spa-boilerplate' });
+  const title = page.getByRole('link', { name: 'Podcaster' });
   const before = await title.boundingBox();
 
   await page.evaluate(() => {
@@ -269,6 +269,23 @@ test('the connection with the API opens before the JavaScript runs, and the requ
 
   await context.close();
   api.close();
+});
+
+test('production serves a single JavaScript file, minified', async ({
+  page,
+}) => {
+  const scripts: string[] = [];
+  page.on('response', async (response) => {
+    if (response.request().resourceType() === 'script') {
+      scripts.push(await response.text());
+    }
+  });
+
+  await page.goto('/', { waitUntil: 'networkidle' });
+
+  expect(scripts).toHaveLength(1);
+  // Not minified, React alone takes more than 10,000 lines.
+  expect(scripts.join().split('\n').length).toBeLessThan(100);
 });
 
 async function open(page: Page, { path }: View) {
