@@ -141,6 +141,49 @@ test('reloading shows the podcasts without asking Apple again', async ({
   expect(requestsForTheList()).toHaveLength(1);
 });
 
+test('the keyboard reaches the filter, which shows the focus', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('listitem')).toHaveCount(100);
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const field = page.getByRole('searchbox', { name: 'Filter podcasts' });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.type('tiesto');
+
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(field).toBeFocused();
+});
+
+test('the field stays in place when the number of podcasts changes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('listitem')).toHaveCount(100);
+  const field = page.getByRole('searchbox');
+  const before = await field.boundingBox();
+
+  await field.fill('tiesto');
+
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  expect(await field.boundingBox()).toEqual(before);
+});
+
+test('reloading empties the filter', async ({ page }) => {
+  await page.goto('/');
+  const field = page.getByRole('searchbox');
+  await field.fill('tiesto');
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+
+  await page.reload();
+
+  await expect(page.getByRole('listitem')).toHaveCount(100);
+  await expect(field).toHaveValue('');
+});
+
 async function cardBoxes(page: Page) {
   const cards = page.getByRole('listitem').getByRole('link');
   await expect(cards.first()).toBeVisible();

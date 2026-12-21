@@ -9,6 +9,7 @@
   /* Bootstrap 3 blue of the design, darkened to reach 4.5:1 also on the grey rows of a table */
   --color-link: #3177b2;
   --color-border: #eee;
+  --color-field-border: #949494;
 
   --shadow-card: 0 0.125rem 0.375rem rgb(0 0 0 / 25%);
 

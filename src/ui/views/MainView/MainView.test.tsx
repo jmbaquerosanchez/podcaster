@@ -22,11 +22,13 @@ test('shows the 100 podcasts', async () => {
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
 });
 
-test('while the podcasts load, shows a skeleton that screen readers ignore', async () => {
+test('while the podcasts load, shows the filter and a skeleton that screen readers ignore', async () => {
   const answer = hold(topPodcastsUrl);
   renderApp('/');
 
   expect(skeletonCards()).toHaveLength(100);
+  expect(field()).toBeVisible();
+  expect(counter()).toBeEmptyDOMElement();
 
   answer();
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
@@ -80,6 +82,79 @@ test('if Apple fails, the sentence takes the place of the skeleton', async () =>
 
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(skeletonCards()).toHaveLength(0);
+});
+
+describe('filtering', () => {
+  test('the list and the counter change with each keystroke', async () => {
+    renderApp('/');
+    await screen.findAllByRole('listitem');
+    expect(counter()).toHaveTextContent('100 podcasts');
+
+    for (const [key, found] of [
+      ['t', 85],
+      ['i', 11],
+      ['e', 2],
+    ] as const) {
+      await userEvent.type(field(), key);
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(found);
+      expect(counter()).toHaveTextContent(`${String(found)} podcasts`);
+    }
+
+    await userEvent.type(field(), 'sto');
+
+    expect(screen.getByRole('listitem')).toHaveTextContent('Tiësto');
+    expect(counter()).toHaveTextContent(/^1 podcast$/);
+  });
+
+  test('when no podcast matches, the counter says 0 and a sentence explains it', async () => {
+    renderApp('/');
+    await screen.findAllByRole('listitem');
+
+    await userEvent.type(field(), 'zzz');
+
+    expect(counter()).toHaveTextContent(/^0 podcasts$/);
+    expect(screen.getByText('No podcasts match your filter')).toBeVisible();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  test('the text is still there when coming back from another view', async () => {
+    renderApp('/');
+    await userEvent.type(field(), 'song expl');
+    await leaveWhenLoaded();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
+
+    expect(field()).toHaveValue('song expl');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  test('what is typed while the podcasts load is applied when they arrive', async () => {
+    const answer = hold(topPodcastsUrl);
+    renderApp('/');
+
+    await userEvent.type(field(), 'tiesto');
+
+    expect(counter()).toBeEmptyDOMElement();
+    expect(
+      screen.queryByText('No podcasts match your filter'),
+    ).not.toBeInTheDocument();
+
+    answer();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(1);
+    expect(counter()).toHaveTextContent(/^1 podcast$/);
+  });
+
+  test('if Apple fails, the counter stays empty', async () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+    server.use(
+      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
+    );
+    renderApp('/');
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(counter()).toBeEmptyDOMElement();
+  });
 });
 
 test('coming back shows the podcasts at once, without asking Apple again', async () => {
@@ -140,6 +215,15 @@ test('if the browser does not allow saving, the podcasts are shown the same', as
 
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
 });
+
+function field() {
+  return screen.getByRole('searchbox', { name: 'Filter podcasts' });
+}
+
+/** By its role, because that is what makes a screen reader announce its changes. */
+function counter() {
+  return within(screen.getByRole('main')).getByRole('status');
+}
 
 /** The cards that are on the screen but that a screen reader does not find. */
 function skeletonCards() {
