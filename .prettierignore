@@ -3,6 +3,7 @@ dist
 playwright-report
 test-results
 package-lock.json
+skills-lock.json
 
 # Installed skills: rewritten whole when they are updated
 .agents
