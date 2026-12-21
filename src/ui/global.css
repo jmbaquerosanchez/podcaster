@@ -17,6 +17,7 @@
   --space-m: 1rem;
   --space-l: 1.5rem;
   --space-xl: 2rem;
+  --space-card-rows: 10rem;
 
   /* System fonts: there is no web font whose arrival could move the content */
   --font-family: system-ui, sans-serif;
@@ -26,6 +27,7 @@
   --font-size-xl: 1.5rem;
   --font-weight-bold: 700;
   --line-height: 1.5;
+  --line-height-tight: 1.25;
 }
 
 *,

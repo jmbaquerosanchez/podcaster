@@ -2,8 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
-import pokemonList from '../../../test/pokeapi/pokemonList.json' with { type: 'json' };
-import { pokemonListRequest } from '../../../test/handlers';
+import topPodcasts from '../../../test/apple/topPodcasts.json' with { type: 'json' };
+import { topPodcastsUrl } from '../../../test/handlers';
 import { hold } from '../../../test/hold';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
@@ -12,61 +12,45 @@ test('has a heading', () => {
   renderApp('/');
 
   expect(
-    screen.getByRole('heading', { level: 1, name: 'The first 151 Pokémon' }),
+    screen.getByRole('heading', { level: 1, name: 'Top music podcasts' }),
   ).toBeInTheDocument();
 });
 
-test('shows the 151 Pokémon', async () => {
+test('shows the 100 podcasts', async () => {
   renderApp('/');
 
-  expect(await screen.findAllByRole('listitem')).toHaveLength(151);
+  expect(await screen.findAllByRole('listitem')).toHaveLength(100);
 });
 
-test('while the Pokémon load, shows a skeleton that screen readers ignore', async () => {
-  const answer = hold(pokemonListRequest);
+test('while the podcasts load, shows a skeleton that screen readers ignore', async () => {
+  const answer = hold(topPodcastsUrl);
   renderApp('/');
 
-  expect(skeletonCards()).toHaveLength(151);
+  expect(skeletonCards()).toHaveLength(100);
 
   answer();
-  expect(await screen.findAllByRole('listitem')).toHaveLength(151);
+  expect(await screen.findAllByRole('listitem')).toHaveLength(100);
   expect(skeletonCards()).toHaveLength(0);
 });
 
-test('each card shows the sprite, the name and the number, and the whole of it links to the Pokémon', async () => {
+test('each card shows the image, the title and the author, and the whole of it links to the podcast', async () => {
   renderApp('/');
 
-  const link = await screen.findByRole('link', { name: 'Pikachu #25' });
+  const link = await screen.findByRole('link', {
+    name: 'Song Exploder Author: Hrishikesh Hirway',
+  });
 
-  expect(link).toHaveAttribute('href', '/pokemon/pikachu');
+  expect(link).toHaveAttribute('href', '/podcast/788236947');
   expect(within(link).getByRole('presentation')).toHaveAttribute(
     'src',
-    expect.stringMatching(/\/sprites\/pokemon\/25\.png$/),
+    expect.stringMatching(/mzstatic\.com.*\/340x340bb\.webp$/),
   );
 });
 
-test('a name with a hyphen keeps it, with only its first letter in upper case', async () => {
-  renderApp('/');
-
-  expect(
-    await screen.findByRole('link', { name: 'Mr-mime #122' }),
-  ).toHaveAttribute('href', '/pokemon/mr-mime');
-});
-
-test('a card leads to its Pokémon', async () => {
-  renderApp('/');
-
-  await userEvent.click(await screen.findByRole('link', { name: /^Pikachu/ }));
-
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'Pikachu' }),
-  ).toBeInTheDocument();
-});
-
-test('if the API fails, shows a sentence and logs the message and the trace', async () => {
+test('if Apple fails, shows a sentence and logs the message and the trace', async () => {
   const logged = vi.spyOn(console, 'error').mockReturnValue();
   server.use(
-    http.get(pokemonListRequest, () => HttpResponse.json({}, { status: 503 })),
+    http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
   );
   renderApp('/');
 
@@ -77,19 +61,19 @@ test('if the API fails, shows a sentence and logs the message and the trace', as
   expect(logged).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       message: expect.stringContaining('503') as string,
-      stack: expect.stringContaining('pokemonList.ts') as string,
+      stack: expect.stringContaining('topPodcasts.ts') as string,
     }),
   );
 });
 
-test('if the API fails, the sentence takes the place of the skeleton', async () => {
+test('if Apple fails, the sentence takes the place of the skeleton', async () => {
   vi.spyOn(console, 'error').mockReturnValue();
   server.use(
-    http.get(pokemonListRequest, () => HttpResponse.json({}, { status: 503 })),
+    http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
   );
-  const answer = hold(pokemonListRequest);
+  const answer = hold(topPodcastsUrl);
   renderApp('/');
-  expect(skeletonCards()).toHaveLength(151);
+  expect(skeletonCards()).toHaveLength(100);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
   answer();
@@ -98,38 +82,38 @@ test('if the API fails, the sentence takes the place of the skeleton', async () 
   expect(skeletonCards()).toHaveLength(0);
 });
 
-test('coming back shows the Pokémon at once, without asking the API again', async () => {
+test('coming back shows the podcasts at once, without asking Apple again', async () => {
   renderApp('/');
   await leaveWhenLoaded();
   const request = vi.spyOn(globalThis, 'fetch');
 
   await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
-  expect(screen.getAllByRole('listitem')).toHaveLength(151);
+  expect(screen.getAllByRole('listitem')).toHaveLength(100);
   expect(skeletonCards()).toHaveLength(0);
   expect(request).not.toHaveBeenCalled();
 });
 
 describe('coming back after 24 hours', () => {
-  test('asks the API again and shows the new list', async () => {
+  test('asks Apple again and shows the new podcasts', async () => {
     vi.setSystemTime('2026-12-17T12:00:00Z');
     renderApp('/');
     await leaveWhenLoaded();
 
     vi.setSystemTime('2026-12-18T12:00:00Z');
-    const [, ivysaur] = pokemonList.results;
+    const [, second] = topPodcasts.feed.entry;
     server.use(
-      http.get(pokemonListRequest, () =>
-        HttpResponse.json({ results: [ivysaur] }),
+      http.get(topPodcastsUrl, () =>
+        HttpResponse.json({ feed: { entry: [second] } }),
       ),
     );
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Ivysaur')).toBeInTheDocument();
+    expect(screen.getByText('New Rory & MAL')).toBeInTheDocument();
   });
 
-  test('if the API fails, shows the error and not the old list', async () => {
+  test('if Apple fails, shows the error and not the old podcasts', async () => {
     vi.spyOn(console, 'error').mockReturnValue();
     vi.setSystemTime('2026-12-17T12:00:00Z');
     renderApp('/');
@@ -137,9 +121,7 @@ describe('coming back after 24 hours', () => {
 
     vi.setSystemTime('2026-12-18T12:00:00Z');
     server.use(
-      http.get(pokemonListRequest, () =>
-        HttpResponse.json({}, { status: 503 }),
-      ),
+      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
     );
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
@@ -148,7 +130,7 @@ describe('coming back after 24 hours', () => {
   });
 });
 
-test('if the browser does not allow saving, the Pokémon are shown the same', async () => {
+test('if the browser does not allow saving, the podcasts are shown the same', async () => {
   // What Chrome does when the user blocks the data of the sites.
   vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
     throw new DOMException('Access is denied', 'SecurityError');
@@ -156,7 +138,7 @@ test('if the browser does not allow saving, the Pokémon are shown the same', as
 
   renderApp('/');
 
-  expect(await screen.findAllByRole('listitem')).toHaveLength(151);
+  expect(await screen.findAllByRole('listitem')).toHaveLength(100);
 });
 
 /** The cards that are on the screen but that a screen reader does not find. */
@@ -168,6 +150,8 @@ function skeletonCards() {
 }
 
 async function leaveWhenLoaded() {
-  await userEvent.click(await screen.findByRole('link', { name: /^Pikachu/ }));
+  await userEvent.click(
+    await screen.findByRole('link', { name: /^Song Exploder/ }),
+  );
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
 }

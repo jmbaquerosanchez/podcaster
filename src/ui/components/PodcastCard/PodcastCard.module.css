@@ -1,0 +1,52 @@
+.card {
+  --image-size: 8.5rem;
+  --image-overhang: 3.5rem;
+
+  /* Without it, the two margins that make the image stick out above the card cancel each other */
+  display: flow-root;
+  margin-block-start: var(--image-overhang);
+  padding: 0 var(--space-m) var(--space-m);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.card:hover {
+  text-decoration: none;
+}
+
+.image {
+  display: block;
+  width: var(--image-size);
+  height: var(--image-size);
+  margin: calc(-1 * var(--image-overhang)) auto var(--space-s);
+  border-radius: 50%;
+  /* What is seen until the image arrives */
+  background-color: var(--color-placeholder);
+}
+
+/* All the cards are the same size: two lines for the title and one for the author */
+.title {
+  display: -webkit-box;
+  height: 2lh;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.card:hover .title {
+  text-decoration: underline;
+}
+
+.author {
+  margin: var(--space-xs) 0 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

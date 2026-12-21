@@ -8,20 +8,20 @@ import {
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
-import { pokemonListRequest, pokemonUrl } from '../test/handlers';
+import { topPodcastsUrl } from '../test/handlers';
 import { hold } from '../test/hold';
 import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 
 describe('header', () => {
-  test('its title links to the list', async () => {
+  test('its title links to the main view', async () => {
     renderApp('/does/not/exist');
 
     const header = within(screen.getByRole('banner'));
     await userEvent.click(header.getByRole('link', { name: 'Podcaster' }));
 
     expect(
-      screen.getByRole('heading', { name: 'The first 151 Pokémon' }),
+      screen.getByRole('heading', { name: 'Top music podcasts' }),
     ).toBeInTheDocument();
   });
 });
@@ -33,7 +33,7 @@ describe('changing view', () => {
 
     await userEvent.click(homeLink());
 
-    expect(document.title).toBe('The first 151 Pokémon | Podcaster');
+    expect(document.title).toBe('Top music podcasts | Podcaster');
   });
 
   test('moves the focus to the heading of the new view', async () => {
@@ -42,41 +42,8 @@ describe('changing view', () => {
     await userEvent.click(homeLink());
 
     expect(
-      screen.getByRole('heading', { name: 'The first 151 Pokémon' }),
+      screen.getByRole('heading', { name: 'Top music podcasts' }),
     ).toHaveFocus();
-  });
-
-  test('when the new view has to load, the page title and the focus change once it has its data', async () => {
-    renderApp('/');
-
-    await userEvent.click(
-      await screen.findByRole('link', { name: /^Pikachu/ }),
-    );
-
-    const heading = await screen.findByRole('heading', { name: 'Pikachu' });
-    await waitFor(() => {
-      expect(heading).toHaveFocus();
-    });
-    expect(document.title).toBe('Pikachu | Podcaster');
-  });
-
-  test('when the new view fails to load, the focus also moves to its heading', async () => {
-    vi.spyOn(console, 'error').mockReturnValue();
-    server.use(
-      http.get(pokemonUrl('pikachu'), () =>
-        HttpResponse.json({}, { status: 503 }),
-      ),
-    );
-    renderApp('/');
-
-    await userEvent.click(
-      await screen.findByRole('link', { name: /^Pikachu/ }),
-    );
-
-    const heading = await screen.findByRole('heading', { name: 'Pokémon' });
-    await waitFor(() => {
-      expect(heading).toHaveFocus();
-    });
   });
 
   test('opening the app does not move the focus', () => {
@@ -84,26 +51,16 @@ describe('changing view', () => {
 
     expect(document.body).toHaveFocus();
   });
-
-  test('opening the app in a view that has to load does not move the focus either', async () => {
-    renderApp('/pokemon/pikachu');
-
-    // The heading gives the page its title when it could also have taken the focus.
-    await waitFor(() => {
-      expect(document.title).toBe('Pikachu | Podcaster');
-    });
-    expect(document.body).toHaveFocus();
-  });
 });
 
 describe('navigation indicator', () => {
   test('with the data in the cache it is shown for 300 ms, and the content does not wait for it', async () => {
-    await openPikachuFromTheList();
+    await leaveTheList();
     holdTheClock();
 
     fireEvent.click(homeLink());
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(151);
+    expect(screen.getAllByRole('listitem')).toHaveLength(100);
     expect(indicator()).toBeInTheDocument();
     pass(299);
     expect(indicator()).toBeInTheDocument();
@@ -112,12 +69,12 @@ describe('navigation indicator', () => {
   });
 
   test('with several navigations in a row it is shown until 300 ms after the last one', async () => {
-    await openPikachuFromTheList();
+    await leaveTheList();
     holdTheClock();
 
     fireEvent.click(homeLink());
     pass(200);
-    fireEvent.click(screen.getByRole('link', { name: /^Pikachu/ }));
+    fireEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));
 
     pass(299);
     expect(indicator()).toBeInTheDocument();
@@ -126,21 +83,18 @@ describe('navigation indicator', () => {
   });
 
   test('when the new view has to load, it is shown until it has its data', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Pikachu/ });
-    const answer = hold(pokemonUrl('pikachu'));
+    const answer = hold(topPodcastsUrl);
+    renderApp('/does/not/exist');
     holdTheClock();
 
-    fireEvent.click(card);
+    fireEvent.click(homeLink());
 
     pass(10_000);
     expect(indicator()).toBeInTheDocument();
 
     vi.useRealTimers();
     answer();
-    expect(
-      await screen.findByRole('heading', { name: 'Pikachu' }),
-    ).toBeVisible();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
     await waitFor(() => {
       expect(indicator()).not.toBeInTheDocument();
     });
@@ -149,35 +103,16 @@ describe('navigation indicator', () => {
   test('when the new view fails to load, it goes away', async () => {
     vi.spyOn(console, 'error').mockReturnValue();
     server.use(
-      http.get(pokemonUrl('pikachu'), () =>
-        HttpResponse.json({}, { status: 503 }),
-      ),
+      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
     );
-    renderApp('/');
+    renderApp('/does/not/exist');
 
-    await userEvent.click(
-      await screen.findByRole('link', { name: /^Pikachu/ }),
-    );
+    await userEvent.click(homeLink());
 
     expect(await screen.findByRole('alert')).toBeVisible();
     await waitFor(() => {
       expect(indicator()).not.toBeInTheDocument();
     });
-  });
-
-  test('after leaving a view that was still loading, it only waits for the last one', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Pikachu/ });
-    hold(pokemonUrl('pikachu'));
-    holdTheClock();
-    fireEvent.click(card);
-    pass(1000);
-
-    fireEvent.click(homeLink());
-
-    expect(indicator()).toBeInTheDocument();
-    pass(300);
-    expect(indicator()).not.toBeInTheDocument();
   });
 
   test('a link to the view that is already open shows it, but does not move the focus', async () => {
@@ -199,49 +134,38 @@ describe('navigation indicator', () => {
     expect(indicator()).not.toBeInTheDocument();
   });
 
-  test.for([
-    ['/', pokemonListRequest],
-    ['/pokemon/pikachu', pokemonUrl('pikachu')],
-  ] as const)(
-    'opening the app in %s shows it until its data arrive',
-    async ([path, request]) => {
-      const answer = hold(request);
-      renderApp(path);
+  test('opening the app in a view that has to load shows it until its data arrive', async () => {
+    const answer = hold(topPodcastsUrl);
+    renderApp('/');
 
-      expect(indicator()).toBeInTheDocument();
+    expect(indicator()).toBeInTheDocument();
 
-      answer();
-      await waitFor(() => {
-        expect(indicator()).not.toBeInTheDocument();
-      });
-    },
-  );
+    answer();
+    await waitFor(() => {
+      expect(indicator()).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe('announcing the load to screen readers', () => {
-  test('it is announced while the new view waits for the API', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Pikachu/ });
-    await waitFor(() => {
-      expect(announcement()).toBeEmptyDOMElement();
-    });
-    const answer = hold(pokemonUrl('pikachu'));
+  test('it is announced while the new view waits for Apple', async () => {
+    const answer = hold(topPodcastsUrl);
+    renderApp('/does/not/exist');
+    expect(announcement()).toBeEmptyDOMElement();
 
-    await userEvent.click(card);
+    await userEvent.click(homeLink());
 
     expect(announcement()).toHaveTextContent(/^Loading$/);
 
     answer();
-    expect(
-      await screen.findByRole('heading', { name: 'Pikachu' }),
-    ).toBeVisible();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
     await waitFor(() => {
       expect(announcement()).toBeEmptyDOMElement();
     });
   });
 
   test('with the data in the cache there is nothing to announce', async () => {
-    await openPikachuFromTheList();
+    await leaveTheList();
 
     fireEvent.click(homeLink());
 
@@ -265,14 +189,16 @@ function announcement() {
   return within(screen.getByRole('banner')).getByRole('status');
 }
 
-/** Leaves both views in the cache, and the app without any navigation under way. */
-async function openPikachuFromTheList() {
+/** Leaves the list in the cache, another view open and no navigation under way. */
+async function leaveTheList() {
   renderApp('/');
-  await userEvent.click(await screen.findByRole('link', { name: /^Pikachu/ }));
-  await screen.findByRole('heading', { name: 'Pikachu' });
+  await userEvent.click(
+    await screen.findByRole('link', { name: /^Song Exploder/ }),
+  );
   await waitFor(() => {
     expect(indicator()).not.toBeInTheDocument();
   });
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
 }
 
 /** From here on, time only passes with `pass()`. */

@@ -5,11 +5,6 @@ import { handlers } from '../src/test/handlers';
 interface Fixtures {
   /** A test that provokes an error on purpose turns it off with `test.use()`. */
   cleanConsole: boolean;
-  /**
-   * The messages that a test expects in the console, in order, like the one that Chrome writes on
-   * its own for a response with an error status. Any other one fails it.
-   */
-  expectedConsole: string[];
   consoleGuard: undefined;
   network: {
     /** Adds responses for the current test, like `server.use()` of MSW. */
@@ -20,10 +15,9 @@ interface Fixtures {
 /** Every browser test fails if it writes to the console or makes a request without a fixed response. */
 export const test = base.extend<Fixtures>({
   cleanConsole: [true, { option: true }],
-  expectedConsole: [[], { option: true }],
 
   consoleGuard: [
-    async ({ context, cleanConsole, expectedConsole }, use) => {
+    async ({ context, cleanConsole }, use) => {
       const messages: string[] = [];
       context.on('console', (message) => {
         messages.push(`${message.type()}: ${message.text()}`);
@@ -35,7 +29,7 @@ export const test = base.extend<Fixtures>({
       await use(undefined);
 
       if (cleanConsole) {
-        expect(messages, 'messages in the console').toEqual(expectedConsole);
+        expect(messages, 'messages in the console').toEqual([]);
       }
     },
     { auto: true },

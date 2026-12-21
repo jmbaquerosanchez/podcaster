@@ -5,7 +5,7 @@ export function NotFoundView() {
   return (
     <>
       <ViewHeading title="Not found" />
-      <Link to="/">See the list of Pokémon</Link>
+      <Link to="/">See the top podcasts</Link>
     </>
   );
 }

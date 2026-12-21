@@ -48,25 +48,6 @@ test.describe('console guard', () => {
     },
   );
 
-  test.describe('with a message that the test expects', () => {
-    test.use({ expectedConsole: ['info: expected'] });
-
-    test('the message does not fail the test', async ({ page }) => {
-      await page.goto('/');
-      await page.evaluate(() => {
-        console.info('expected');
-      });
-    });
-
-    test.fail('another one still fails it', async ({ page }) => {
-      await page.goto('/');
-      await page.evaluate(() => {
-        console.info('expected');
-        console.info('unexpected');
-      });
-    });
-  });
-
   test.fail('an uncaught error fails the test', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {

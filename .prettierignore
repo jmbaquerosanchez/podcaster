@@ -12,5 +12,5 @@ skills-lock.json
 # Prettier pads the tables, so changing one cell would rewrite the whole table
 *.md
 
-# The responses of PokeAPI, as they are captured
-src/test/pokeapi/*.json
+# The responses of Apple, as they arrive
+src/test/apple/*.json

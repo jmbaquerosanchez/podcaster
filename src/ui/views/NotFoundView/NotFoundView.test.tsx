@@ -11,13 +11,13 @@ test('a route that does not exist shows "Not found"', () => {
   ).toBeInTheDocument();
 });
 
-test('links to the list', async () => {
+test('links to the main view', async () => {
   renderApp('/does/not/exist');
 
   const main = within(screen.getByRole('main'));
   await userEvent.click(main.getByRole('link'));
 
   expect(
-    screen.getByRole('heading', { name: 'The first 151 Pokémon' }),
+    screen.getByRole('heading', { name: 'Top music podcasts' }),
   ).toBeInTheDocument();
 });
