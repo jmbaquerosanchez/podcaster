@@ -1,19 +1,19 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { delay, http } from 'msw';
 import { expect, test, vi } from 'vitest';
-import { pokemonListRequest } from '../test/handlers';
+import { topPodcastsUrl } from '../test/handlers';
 import { server } from '../test/server';
-import { usePokemonList } from './usePokemonList';
+import { useTopPodcasts } from './useTopPodcasts';
 
 test('leaving before the response arrives cancels the request, without logging an error', async () => {
   let request: Request | undefined;
   server.use(
-    http.get(pokemonListRequest, async (info) => {
+    http.get(topPodcastsUrl, async (info) => {
       request = info.request;
       await delay('infinite');
     }),
   );
-  const { result, unmount } = renderHook(() => usePokemonList());
+  const { result, unmount } = renderHook(() => useTopPodcasts());
   await waitFor(() => {
     expect(request).toBeDefined();
   });
@@ -26,8 +26,8 @@ test('leaving before the response arrives cancels the request, without logging a
   expect(result.current).toEqual({ status: 'loading' });
 });
 
-test('with the list in the cache, not even the first render is loading', async () => {
-  const firstVisit = renderHook(() => usePokemonList());
+test('with the podcasts in the cache, not even the first render is loading', async () => {
+  const firstVisit = renderHook(() => useTopPodcasts());
   await waitFor(() => {
     expect(firstVisit.result.current.status).toBe('success');
   });
@@ -35,16 +35,16 @@ test('with the list in the cache, not even the first render is loading', async (
 
   const statuses: string[] = [];
   renderHook(() => {
-    statuses.push(usePokemonList().status);
+    statuses.push(useTopPodcasts().status);
   });
 
   expect(statuses).not.toContain('loading');
 });
 
-test('a view that stays open keeps its list when it expires', async () => {
+test('a view that stays open keeps its podcasts when they expire', async () => {
   const request = vi.spyOn(globalThis, 'fetch');
   vi.setSystemTime('2026-12-17T12:00:00Z');
-  const { result, rerender } = renderHook(() => usePokemonList());
+  const { result, rerender } = renderHook(() => useTopPodcasts());
   await waitFor(() => {
     expect(result.current.status).toBe('success');
   });

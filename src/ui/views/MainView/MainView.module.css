@@ -1,0 +1,47 @@
+.podcasts {
+  --columns: 1;
+
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--space-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 30rem) {
+  .podcasts {
+    --columns: 2;
+  }
+}
+
+@media (width >= 45rem) {
+  .podcasts {
+    --columns: 3;
+  }
+}
+
+@media (width >= 60rem) {
+  .podcasts {
+    --columns: 4;
+
+    row-gap: var(--space-card-rows);
+  }
+}
+
+.skeleton {
+  composes: podcasts;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* All the cards at once, because a hundred animations would cost more than one */
+  .skeleton {
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}

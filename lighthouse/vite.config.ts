@@ -13,21 +13,12 @@ export default mergeConfig(viteConfig, {
   },
   // Apart from dist, so that `npm run preview` never serves this build.
   build: { outDir: '.lighthouseci/dist' },
-  plugins: [fixedImages(), fixedResponses()],
+  plugins: [fixedResponses()],
 });
 
 /** Where the preview server answers for `https://<host>/<path>`: `/fixed/<host>/<path>`. */
 function fixed(url: string) {
   return url.replace('https://', '/fixed/');
-}
-
-/** The code builds the URL of some images itself, without reading it from a response. */
-function fixedImages(): Plugin {
-  return {
-    name: 'fixed-images',
-    renderChunk: (code) =>
-      code.replaceAll(`${imagesUrl}/`, `${fixed(imagesUrl)}/`),
-  };
 }
 
 /** Answers `/fixed/<host>/<path>` with the fixed response of `https://<host>/<path>`. */

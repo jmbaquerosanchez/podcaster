@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 
 /** The views to audit. To add one, add its path. */
-export const paths = ['/', '/pokemon/pikachu'];
+export const paths = ['/'];
 
 const origin = 'http://localhost:4173';
 

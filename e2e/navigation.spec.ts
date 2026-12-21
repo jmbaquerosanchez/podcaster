@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { delay, http } from 'msw';
-import { pokemonUrl } from '../src/test/handlers';
+import { topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 test.describe('changing view', () => {
@@ -8,17 +8,17 @@ test.describe('changing view', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('listitem')).toHaveCount(151);
+    await expect(page.getByRole('listitem')).toHaveCount(100);
     await scrollToTheEnd(page);
-    await page.getByRole('link', { name: /^Pikachu/ }).click();
-    await expectFromTheTop(page, 'Pikachu');
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expectFromTheTop(page, 'Not found');
 
     await page.goBack();
-    await expectFromTheTop(page, 'The first 151 Pokémon');
+    await expectFromTheTop(page, 'Top music podcasts');
 
     await scrollToTheEnd(page);
     await page.goForward();
-    await expectFromTheTop(page, 'Pikachu');
+    await expectFromTheTop(page, 'Not found');
   });
 });
 
@@ -28,9 +28,9 @@ test.describe('navigation indicator', () => {
   }) => {
     await page.clock.install();
     await page.goto('/');
-    await expect(page.getByRole('listitem')).toHaveCount(151);
-    await page.getByRole('link', { name: /^Pikachu/ }).click();
-    await expect(pokemonHeading(page)).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expect(notFoundHeading(page)).toBeVisible();
     await expect(indicator(page)).toBeHidden();
     // From here on, time only passes when the test says so.
     await page.clock.pauseAt(Date.now() + 60_000);
@@ -51,20 +51,39 @@ test.describe('navigation indicator', () => {
   }) => {
     await page.clock.install();
     await page.goto('/');
-    await page.getByRole('link', { name: /^Pikachu/ }).click();
-    await expect(pokemonHeading(page)).toBeVisible();
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expect(notFoundHeading(page)).toBeVisible();
     await expect(indicator(page)).toBeHidden();
     await page.clock.pauseAt(Date.now() + 60_000);
 
     await page.goBack();
-    await expect(page.getByRole('listitem')).toHaveCount(151);
+    await expect(page.getByRole('listitem')).toHaveCount(100);
     await page.clock.runFor(200);
     await page.goForward();
-    await expect(pokemonHeading(page)).toBeVisible();
+    await expect(notFoundHeading(page)).toBeVisible();
 
     await page.clock.runFor(299);
     await expect(indicator(page)).toBeVisible();
     await page.clock.runFor(1);
+    await expect(indicator(page)).toBeHidden();
+  });
+
+  test('after leaving a view that was still loading, it only waits for the last one', async ({
+    page,
+    network,
+  }) => {
+    network.use(http.get(topPodcastsUrl, () => delay('infinite')));
+    await page.clock.install();
+    await page.goto('/does/not/exist');
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await expect(indicator(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(notFoundHeading(page)).toBeVisible();
+
+    await expect(indicator(page)).toBeVisible();
+    await page.clock.runFor(300);
     await expect(indicator(page)).toBeHidden();
   });
 
@@ -77,10 +96,10 @@ test.describe('navigation indicator', () => {
       answer = resolve;
     });
     // Without a response of its own, the request goes on to its fixed one.
-    network.use(http.get(pokemonUrl('pikachu'), () => answered));
+    network.use(http.get(topPodcastsUrl, () => answered));
     // Its animation changes its size.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/pokemon/pikachu');
+    await page.goto('/');
     await expect(indicator(page)).toBeVisible();
     const header = page.getByRole('banner');
     const title = page.getByRole('link', { name: 'Podcaster' });
@@ -94,7 +113,7 @@ test.describe('navigation indicator', () => {
     );
 
     answer();
-    await expect(pokemonHeading(page)).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
     await expect(indicator(page)).toBeHidden();
 
     expect(await header.boundingBox()).toEqual(before.header);
@@ -105,11 +124,11 @@ test.describe('navigation indicator', () => {
     page,
     network,
   }) => {
-    network.use(http.get(pokemonUrl('pikachu'), () => delay('infinite')));
-    await page.goto('/pokemon/pikachu');
+    network.use(http.get(topPodcastsUrl, () => delay('infinite')));
+    await page.goto('/');
     await expect(indicator(page)).toBeVisible();
     const animations = () =>
-      page.evaluate(() => document.getAnimations().length);
+      indicator(page).evaluate((shown) => shown.getAnimations().length);
     expect(await animations()).toBeGreaterThan(0);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -125,8 +144,8 @@ function indicator(page: Page) {
     .getByRole('progressbar', { name: 'Loading', exact: true });
 }
 
-function pokemonHeading(page: Page) {
-  return page.getByRole('heading', { level: 1, name: 'Pikachu' });
+function notFoundHeading(page: Page) {
+  return page.getByRole('heading', { level: 1, name: 'Not found' });
 }
 
 async function scrollToTheEnd(page: Page) {

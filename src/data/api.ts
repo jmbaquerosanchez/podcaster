@@ -1,19 +1,6 @@
 import * as v from 'valibot';
 import { logError } from './logError';
 
-/** The API answered with an error status. */
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, path: string) {
-    super(
-      `The API answered with status ${String(status)} to the request for ${path}`,
-    );
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
-
 /** Asks the API for the data of a path. What arrives is still to be validated. */
 export async function askApi(
   path: string,
@@ -22,7 +9,11 @@ export async function askApi(
   const response = await fetch(import.meta.env.VITE_API_URL + path, {
     signal,
   });
-  if (!response.ok) throw new ApiError(response.status, path);
+  if (!response.ok) {
+    throw new Error(
+      `The API answered with status ${String(response.status)} to the request for ${path}`,
+    );
+  }
   return response.json();
 }
 

@@ -3,12 +3,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
 import { delay, http, HttpResponse, type RequestHandler } from 'msw';
 import type { Page } from '@playwright/test';
-import {
-  apiUrl,
-  pokemonListRequest,
-  pokemonListUrl,
-  pokemonUrl,
-} from '../src/test/handlers';
+import { apiUrl, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 import { horizontalOverflow } from './horizontalOverflow';
 
@@ -22,83 +17,38 @@ interface View {
   responses?: RequestHandler[];
   /** Whether an error is written to the console on purpose. */
   logsError?: boolean;
-  /** What Chrome writes to the console on its own. */
-  consoleMessages?: string[];
 }
 
 const views: View[] = [
   {
-    name: 'the list',
+    name: 'the main view',
     path: '/',
-    heading: 'The first 151 Pokémon',
-    content: 'Pikachu',
+    heading: 'Top music podcasts',
+    content: 'Song Exploder',
   },
   {
-    name: 'the list when the API fails',
+    name: 'the main view when Apple fails',
     path: '/',
-    heading: 'The first 151 Pokémon',
+    heading: 'Top music podcasts',
     content: 'Something went wrong. Please try again later.',
     logsError: true,
     responses: [
-      http.get(pokemonListRequest, () =>
-        HttpResponse.json({}, { status: 503 }),
-      ),
-    ],
-  },
-  {
-    name: 'a Pokémon',
-    path: '/pokemon/pikachu',
-    heading: 'Pikachu',
-    content: 'Electric',
-  },
-  {
-    name: 'a Pokémon with two types',
-    path: '/pokemon/mr-mime',
-    heading: 'Mr-mime',
-    content: 'Psychic, Fairy',
-  },
-  {
-    name: 'a Pokémon when the API fails',
-    path: '/pokemon/pikachu',
-    heading: 'Pokémon',
-    content: 'Something went wrong. Please try again later.',
-    logsError: true,
-    responses: [
-      http.get(pokemonUrl('pikachu'), () =>
-        HttpResponse.json({}, { status: 503 }),
-      ),
-    ],
-  },
-  {
-    name: 'a Pokémon that does not exist',
-    path: '/pokemon/missingno',
-    heading: 'Not found',
-    content: 'See the list of Pokémon',
-    // The answer of the API. The app does not log it, because it is not an error.
-    consoleMessages: [
-      'error: Failed to load resource: the server responded with a status of 404 (Not Found)',
+      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
     ],
   },
   {
     name: 'a page that does not exist',
     path: '/does/not/exist',
     heading: 'Not found',
-    content: 'See the list of Pokémon',
+    content: 'See the top podcasts',
   },
 ];
 
 for (const view of views) {
-  const {
-    name,
-    heading,
-    content,
-    responses = [],
-    logsError = false,
-    consoleMessages = [],
-  } = view;
+  const { name, heading, content, responses = [], logsError = false } = view;
 
   test.describe(name, () => {
-    test.use({ cleanConsole: !logsError, expectedConsole: consoleMessages });
+    test.use({ cleanConsole: !logsError });
 
     test.beforeEach(({ network }) => {
       network.use(...responses);
@@ -151,12 +101,12 @@ for (const view of views) {
   });
 }
 
-test('a Pokémon that is loading has no violations of WCAG 2.2 AA', async ({
+test('the main view that is loading has no violations of WCAG 2.2 AA', async ({
   page,
   network,
 }) => {
-  network.use(http.get(pokemonUrl('pikachu'), () => delay('infinite')));
-  await page.goto('/pokemon/pikachu');
+  network.use(http.get(topPodcastsUrl, () => delay('infinite')));
+  await page.goto('/');
   await expect(page.getByRole('progressbar')).toBeVisible();
 
   const { violations } = await new AxeBuilder({ page })
@@ -211,7 +161,7 @@ test('the keyboard reaches the links, shows the focus and navigates without relo
 
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'The first 151 Pokémon',
+    'Top music podcasts',
   );
   expect(reloads).toBe(0);
 });
@@ -259,10 +209,10 @@ test('the connection with the API opens before the JavaScript runs, and the requ
 
   await page.goto(baseURL ?? '', { waitUntil: 'commit' });
   await expect.poll(() => connections).toBe(1);
-  expect(requests).not.toContain(pokemonListUrl);
+  expect(requests).not.toContain(topPodcastsUrl);
 
   runScript();
-  await expect.poll(() => requests).toContain(pokemonListUrl);
+  await expect.poll(() => requests).toContain(topPodcastsUrl);
   // Time for another connection, if the request could not use the open one.
   await page.waitForTimeout(500);
   expect(connections).toBe(1);
