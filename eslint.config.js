@@ -73,7 +73,7 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.strict],
   },
 
-  // The layers, explained in the README: what each one may import.
+  // The layers: what each one may import.
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { boundaries },
