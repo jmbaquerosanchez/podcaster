@@ -14,6 +14,8 @@ interface View {
   path: string;
   heading: string;
   content: string;
+  /** What is typed in the filter after opening the view. */
+  filter?: string;
   responses?: RequestHandler[];
   /** Whether an error is written to the console on purpose. */
   logsError?: boolean;
@@ -25,6 +27,13 @@ const views: View[] = [
     path: '/',
     heading: 'Top music podcasts',
     content: 'Song Exploder',
+  },
+  {
+    name: 'the main view when no podcast matches the filter',
+    path: '/',
+    filter: 'zzz',
+    heading: 'Top music podcasts',
+    content: 'No podcasts match your filter',
   },
   {
     name: 'the main view when Apple fails',
@@ -238,8 +247,9 @@ test('production serves a single JavaScript file, minified', async ({
   expect(scripts.join().split('\n').length).toBeLessThan(100);
 });
 
-async function open(page: Page, { path }: View) {
+async function open(page: Page, { path, filter }: View) {
   await page.goto(path);
+  if (filter) await page.getByRole('searchbox').fill(filter);
 }
 
 /** Waits until the images that are on the screen have loaded. */
