@@ -1,6 +1,3 @@
-# The brief and the guide of the test: third-party material, not published
-docs/*.pdf
-
 # Dependencies and what the tools generate
 node_modules/
 dist/
