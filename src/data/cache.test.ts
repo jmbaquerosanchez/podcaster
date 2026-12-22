@@ -62,6 +62,7 @@ describe('without space for a new entry', () => {
   });
 
   test('keeps the ones that are still valid and those of other apps, even if it does not fit', () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
     vi.setSystemTime(noon);
     saveToCache('valid', large, noon);
     localStorage.setItem('other-app', 'theirs');
@@ -71,6 +72,22 @@ describe('without space for a new entry', () => {
     expect(readFromCache('new', v.string())).toBeUndefined();
     expect(readFromCache('valid', v.string())).toBe(large);
     expect(localStorage.getItem('other-app')).toBe('theirs');
+  });
+
+  test('warns which entry does not fit and why', () => {
+    const warned = vi.spyOn(console, 'warn').mockReturnValue();
+    saveToCache('valid', large, Date.now());
+
+    saveToCache('new', large, Date.now());
+
+    expect(warned).toHaveBeenCalledOnce();
+    const [message, { key, error }] = warned.mock.lastCall as [
+      string,
+      { key: string; error: Error },
+    ];
+    expect(message).toBe('The data could not be saved in the cache');
+    expect(key).toBe('new');
+    expect(error.name).toBe('QuotaExceededError');
   });
 });
 

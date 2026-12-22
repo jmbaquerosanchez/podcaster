@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import { hasExpired } from '../domain/expiration';
+import { reportWarning } from '../observability/report';
 
 /** Goes up every time the type of any of the saved data changes. */
 const version = 1;
@@ -29,11 +30,14 @@ export function saveToCache(key: string, data: unknown, requestedAt: number) {
   const entry = JSON.stringify({ version, requestedAt, data });
   try {
     saveMakingSpace(prefix + key, entry);
-  } catch {
+  } catch (error) {
     // It does not fit, or the browser does not allow it. The app works the same, with more requests.
-
-    // TODO: This is a good place to use an observability tool, like Sentry, to know how often it happens
-    // and in which browsers.
+    // The name of the error and the size tell one case from the other.
+    reportWarning('The data could not be saved in the cache', {
+      key,
+      characters: entry.length,
+      error,
+    });
   }
 }
 
