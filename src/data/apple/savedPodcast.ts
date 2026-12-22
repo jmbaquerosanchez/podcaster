@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import type { Podcast } from '../domain/podcast';
+import type { Podcast } from '../../domain/podcast';
 
 /** A podcast as it is in the cache, both in the list and in its detail. */
 export const SavedPodcastSchema: v.GenericSchema<unknown, Podcast> = v.object({

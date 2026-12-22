@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { reportError } from '../observability/report';
+import { reportError } from '../../observability/report';
 
 /** Asks the API for the data of a path. What arrives is still to be validated. */
 export async function fetchApi(

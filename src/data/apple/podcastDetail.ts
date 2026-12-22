@@ -1,7 +1,7 @@
 import * as v from 'valibot';
-import type { Episode, Podcast, PodcastDetail } from '../domain/podcast';
+import type { Episode, Podcast, PodcastDetail } from '../../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
-import { readFromCache, saveToCache } from './cache';
+import { readFromCache, saveToCache } from '../cache/cache';
 import { lightImageUrl } from './lightImageUrl';
 import { SavedPodcastSchema } from './savedPodcast';
 

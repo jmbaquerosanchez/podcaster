@@ -20,6 +20,17 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
 - **Cada contexto es un solo archivo**, que exporta su proveedor y sus hooks: `NavigationContext.tsx`, con `NavigationProvider` y `useNavigationStatus`. No tiene carpeta propia porque no lleva CSS y se prueba desde las vistas.
 - **Toda vista lleva test**, y `src/ui/views/views.test.ts` falla si a una le falta. Un componente o un hook, solo en el caso que dice la costura *Vista* de [Tests](#tests).
 
+## Carpetas de `src/data`
+
+| Carpeta | Qué va en ella |
+|---|---|
+| La raíz | La interfaz de la capa: los hooks de datos, `use*.ts`, y el tipo `Result` que devuelven |
+| `apple/` | Lo que sabe de los podcasts: cómo pedírselos a Apple, cómo leer sus respuestas y en qué forma se guardan |
+| `cache/` | El mecanismo para guardar y recuperar datos, sin saber cuáles son, y el hook genérico que mira la caché antes de pedirlos |
+
+- **`ui` solo importa los hooks de la raíz.** ESLint no le deja importar los de `cache/`, que son internos.
+- **Las dependencias van en un solo sentido:** la raíz usa `apple/` y `cache/`, y `apple/` usa `cache/`. `cache/` no importa nada de `apple/`, así que si Apple cambia sus datos solo cambia `apple/`.
+
 ## Componentes
 
 - Un componente por archivo, escrito como función con nombre: `export function Header()`.

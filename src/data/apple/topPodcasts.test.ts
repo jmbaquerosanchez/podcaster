@@ -1,8 +1,8 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { expect, test, vi } from 'vitest';
-import topPodcasts from '../test/apple/topPodcasts.json' with { type: 'json' };
-import { topPodcastsUrl } from '../test/handlers';
-import { server } from '../test/server';
+import topPodcasts from '../../test/apple/topPodcasts.json' with { type: 'json' };
+import { topPodcastsUrl } from '../../test/handlers';
+import { server } from '../../test/server';
 import { cachedTopPodcasts, fetchTopPodcasts } from './topPodcasts';
 
 const { signal } = new AbortController();

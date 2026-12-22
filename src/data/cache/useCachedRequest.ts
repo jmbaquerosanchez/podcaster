@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { reportError } from '../observability/report';
-import type { Result } from './result';
+import { reportError } from '../../observability/report';
+import type { Result } from '../result';
 
 /**
  * Some data, from the cache if they are there when the view opens. Otherwise, from the API. A view
