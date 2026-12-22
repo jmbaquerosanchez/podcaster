@@ -62,6 +62,7 @@ describe('without space for a new entry', () => {
   });
 
   test('keeps the ones that are still valid and those of other apps, even if it does not fit', () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
     vi.setSystemTime(noon);
     saveToCache('valid', large, noon);
     localStorage.setItem('other-app', 'theirs');
@@ -72,7 +73,44 @@ describe('without space for a new entry', () => {
     expect(readFromCache('valid', v.string())).toBe(large);
     expect(localStorage.getItem('other-app')).toBe('theirs');
   });
+
+  test('warns which entry does not fit and why', async () => {
+    const warned = vi.spyOn(console, 'warn').mockReturnValue();
+    const cache = await newPageLoad();
+    cache.saveToCache('valid', large, Date.now());
+
+    cache.saveToCache('new', large, Date.now());
+
+    expect(warned).toHaveBeenCalledOnce();
+    const [message, { key, error }] = warned.mock.lastCall as [
+      string,
+      { key: string; error: Error },
+    ];
+    expect(message).toBe('The data could not be saved in the cache');
+    expect(key).toBe('new');
+    expect(error.name).toBe('QuotaExceededError');
+  });
+
+  test('warns only the first time in the same page load', async () => {
+    const warned = vi.spyOn(console, 'warn').mockReturnValue();
+    const cache = await newPageLoad();
+    cache.saveToCache('valid', large, Date.now());
+
+    cache.saveToCache('new', large, Date.now());
+    cache.saveToCache('newer', large, Date.now());
+
+    expect(warned).toHaveBeenCalledOnce();
+    expect(warned.mock.lastCall).toContainEqual(
+      expect.objectContaining({ key: 'new' }),
+    );
+  });
 });
+
+/** The cache module as a new page load finds it, without remembering what the previous tests reported. */
+async function newPageLoad() {
+  vi.resetModules();
+  return import('./cache');
+}
 
 function entry(wrong: object) {
   return JSON.stringify({

@@ -218,6 +218,7 @@ describe('coming back after 24 hours', () => {
 });
 
 test('if the browser does not allow saving, the podcasts are shown the same', async () => {
+  const warned = vi.spyOn(console, 'warn').mockReturnValue();
   // What Chrome does when the user blocks the data of the sites.
   vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
     throw new DOMException('Access is denied', 'SecurityError');
@@ -226,6 +227,7 @@ test('if the browser does not allow saving, the podcasts are shown the same', as
   renderApp('/');
 
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
+  expect(warned).toHaveBeenCalledOnce();
 });
 
 function field() {

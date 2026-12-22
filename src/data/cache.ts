@@ -1,11 +1,18 @@
 import * as v from 'valibot';
 import { hasExpired } from '../domain/expiration';
+import { reportWarning } from '../observability/report';
 
 /** Goes up every time the type of any of the saved data changes. */
 const version = 1;
 
 /** Tells the entries of the app apart from those of others on the same origin, like localhost. */
 const prefix = 'podcaster:';
+
+/**
+ * Whether a failure to save has already been reported. Once per page load is enough to know that
+ * it happens, and when the browser blocks the storage every request would fail again.
+ */
+let failureReported = false;
 
 const EntrySchema = v.object({
   version: v.literal(version),
@@ -29,8 +36,16 @@ export function saveToCache(key: string, data: unknown, requestedAt: number) {
   const entry = JSON.stringify({ version, requestedAt, data });
   try {
     saveMakingSpace(prefix + key, entry);
-  } catch {
+  } catch (error) {
     // It does not fit, or the browser does not allow it. The app works the same, with more requests.
+    // The name of the error and the size tell one case from the other.
+    if (failureReported) return;
+    failureReported = true;
+    reportWarning('The data could not be saved in the cache', {
+      key,
+      characters: entry.length,
+      error,
+    });
   }
 }
 

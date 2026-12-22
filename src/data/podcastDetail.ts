@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import type { Episode, Podcast, PodcastDetail } from '../domain/podcast';
-import { askApi, validate, validItems } from './api';
+import { fetchApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from './cache';
 import { lightImageUrl } from './lightImageUrl';
 import { SavedPodcastSchema } from './savedPodcast';
@@ -61,7 +61,7 @@ export async function fetchPodcastDetail(
   signal: AbortSignal,
 ): Promise<PodcastDetail | undefined> {
   const requestedAt = Date.now();
-  const response = await askApi(
+  const response = await fetchApi(
     `/lookup?id=${id}&media=podcast&entity=podcastEpisode&limit=20`,
     signal,
   );

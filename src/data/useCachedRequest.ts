@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { logError } from './logError';
+import { reportError } from '../observability/report';
 import type { Result } from './result';
 
 /**
@@ -30,7 +30,7 @@ export function useCachedRequest<T>(
       },
       (error: unknown) => {
         if (signal.aborted) return;
-        logError(error);
+        reportError(error);
         setResult({ status: 'error' });
       },
     );

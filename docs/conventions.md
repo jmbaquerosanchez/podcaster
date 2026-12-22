@@ -1,6 +1,6 @@
 # Convenciones de código
 
-Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las librerías de las que prescinde el proyecto, sin `export default`, sin `index.ts`, `test` en vez de `it` y `console` solo en `src/data/logError.ts`. Aquí están las demás. Algunas también se comprueban solas, y lo dicen: las de CSS, con Stylelint, y que toda vista lleve test.
+Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las librerías de las que prescinde el proyecto, sin `export default`, sin `index.ts`, `test` en vez de `it` y `console` solo en `src/observability/report.ts`. Aquí están las demás. Algunas también se comprueban solas, y lo dicen: las de CSS, con Stylelint, y que toda vista lleve test.
 
 ## Idiomas
 
@@ -36,7 +36,9 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
     | { status: 'success'; data: T };
   ```
 
-- **Los errores se registran en la capa `data`, con `logError`**, que escribe el mensaje y la traza. Cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
+- **Lo que conviene saber de la app en uso se registra con `src/observability/report.ts`**, el único sitio que decide adónde va: hoy, a la consola; un servicio como Sentry se conectaría solo ahí. `observability` es una capa más, que no importa de ninguna y que pueden usar `data` y `ui`.
+- **`reportError`, para un error que la app supera**, con su mensaje y su traza. Los de las peticiones los registra la capa `data`, así que cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
+- **`reportWarning`, para cuando la app sigue con un plan B**, como no poder guardar en la caché. Junto con los errores, es lo único que puede aparecer en la consola, y se avisa una vez por carga de página, no en cada intento: con eso basta para saber que pasa, y no se llena la consola de quien no puede hacer nada con el aviso.
 
 ## CSS
 
