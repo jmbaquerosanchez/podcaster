@@ -30,11 +30,13 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="340">
 
 /**
  * The fixed responses from Apple, shared by the three test seams and Lighthouse. They are the real
- * ones of 17 December 2026, with the email addresses of the list replaced.
+ * ones of 17 December 2026, with the email addresses of the list replaced and the description of
+ * one episode rewritten in HTML, because none of the real ones had it.
  */
 export const handlers: RequestHandler[] = [
   http.get(topPodcastsUrl, () => HttpResponse.json(topPodcasts)),
-  // In the list, and with more episodes than the 20 that Apple gives.
+  // In the list, and with more episodes than the 20 that Apple gives. The description of its
+  // second one is the one in HTML.
   http.get(podcastDetailRequest('788236947'), () =>
     HttpResponse.json(songExploder),
   ),

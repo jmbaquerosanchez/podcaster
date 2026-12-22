@@ -1,6 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import { http, HttpResponse } from 'msw';
+import songExploder from '../src/test/apple/songExploder.json' with { type: 'json' };
+import { imagesUrl, podcastDetailRequest } from '../src/test/handlers';
 import { expect, test } from './fixtures';
+import { horizontalOverflow } from './horizontalOverflow';
 import { silence } from './silence';
 
 /** Apple gives the audio of its episodes with http://, and the app asks for it with https://. */
@@ -9,6 +12,8 @@ const opera = {
   title: 'ETO Podcast, Episode 2: A virtual tour of our rehearsal rooms',
   audioUrl: 'https://perseupolis.com/ETOpodcastEpisode2.mp3',
 };
+
+const dunePath = '/podcast/788236947/episode/1000806471007';
 
 test.beforeEach(({ network }) => {
   network.use(
@@ -22,12 +27,48 @@ test.beforeEach(({ network }) => {
 });
 
 test('the description keeps its line breaks', async ({ page }) => {
-  await page.goto('/podcast/788236947/episode/1000806471007');
+  await page.goto(dunePath);
   const description = page.getByText(/^Dune Part 3 comes out/);
 
   expect(await description.innerText()).toContain(
     'for his score.\nFor more info',
   );
+});
+
+test('a description in HTML keeps the lines of its author', async ({
+  page,
+  network,
+}) => {
+  network.use(
+    duneDescribedAs(
+      '<div>First line</div><div>Second line<br>Third line</div>',
+    ),
+  );
+  await page.goto(dunePath);
+  const description = page.getByText('First line').locator('..');
+
+  expect(await description.innerText()).toBe(
+    'First line\nSecond line\nThird line',
+  );
+});
+
+test('an image in the description fits in the width of the screen', async ({
+  page,
+  network,
+}) => {
+  // The fixed response of the images of Apple is 340 pixels wide.
+  network.use(
+    duneDescribedAs(
+      `<img src="${imagesUrl}/image/thumb/cover.png" alt="Cover">`,
+    ),
+  );
+  await page.goto(dunePath);
+  const image = page.getByRole('img', { name: 'Cover' });
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.complete))
+    .toBe(true);
+
+  expect(await horizontalOverflow(page)).toBe(0);
 });
 
 test('the keyboard reaches the player, shows the focus and plays the episode, which loads with the content security policy', async ({
@@ -78,6 +119,16 @@ test('leaving the view stops the audio', async ({ page }) => {
     await audio.evaluate((element: HTMLAudioElement) => element.paused),
   ).toBe(true);
 });
+
+/** Gives that description to Dune, the first episode of Song Exploder. */
+function duneDescribedAs(description: string) {
+  const [podcast, first, ...others] = songExploder.results;
+  return http.get(podcastDetailRequest('788236947'), () =>
+    HttpResponse.json({
+      results: [podcast, { ...first, description }, ...others],
+    }),
+  );
+}
 
 /** Plays the episode with the keyboard, as a person would, so that Chrome lets it sound. */
 async function play(page: Page, player: Locator) {

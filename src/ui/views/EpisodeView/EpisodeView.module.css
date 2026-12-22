@@ -9,14 +9,6 @@
   font-size: var(--font-size-l);
 }
 
-.description {
-  margin: 0;
-  font-size: var(--font-size-s);
-  font-style: italic;
-  /* Most come as plain text, with their own line breaks */
-  white-space: pre-line;
-}
-
 .player {
   margin-block-start: var(--space-m);
   padding-block-start: var(--space-m);

@@ -34,23 +34,116 @@ describe('the episode', () => {
   });
 
   test('without a description, it is shown without that block', async () => {
-    const [podcast, first, ...others] = songExploder.results;
-    server.use(
-      http.get(podcastDetailRequest('788236947'), () =>
-        HttpResponse.json({
-          results: [podcast, { ...first, description: undefined }, ...others],
-        } as JsonBodyType),
-      ),
-    );
+    describeDune(undefined);
     renderApp(duneUrl);
 
-    const heading = await screen.findByRole('heading', {
-      level: 1,
-      name: 'Hans Zimmer - Dune',
-    });
-    const episode = within(heading.closest('section') ?? document.body);
+    const episode = await findEpisode('Hans Zimmer - Dune');
     expect(episode.queryByRole('paragraph')).not.toBeInTheDocument();
     expect(episode.getByLabelText('Hans Zimmer - Dune')).toBeVisible();
+  });
+});
+
+describe('the description', () => {
+  test('in HTML, shows its links, bold, italics, paragraphs and lists', async () => {
+    renderApp('/podcast/788236947/episode/1000805166323');
+    const episode = await findEpisode('Madison Cunningham - My Full Name');
+
+    expect(
+      episode.getByRole('link', {
+        name: 'songexploder.net/madison-cunningham',
+      }),
+    ).toHaveAttribute('href', 'https://songexploder.net/madison-cunningham');
+    expect(episode.getByRole('strong')).toHaveTextContent('Madison Cunningham');
+    expect(episode.getByRole('emphasis')).toHaveTextContent('Ace');
+    expect(episode.getAllByRole('paragraph')).toHaveLength(2);
+    expect(
+      within(episode.getByRole('list'))
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Andrew Bird', 'Lucy Dacus', 'Mumford & Sons']);
+  });
+
+  test('removes the scripts, the event handlers and the links that run code', async () => {
+    describeDune(
+      '<p onclick="alert(1)">Hello<script>alert(2)</script></p>' +
+        '<img src="https://example.com/cover.png" alt="Cover" onerror="alert(3)">' +
+        '<a href="javascript:alert(4)">Run</a>',
+    );
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    expect(document.scripts).toHaveLength(0);
+    expect(episode.getByText('Hello')).not.toHaveAttribute('onclick');
+    expect(episode.getByRole('img', { name: 'Cover' })).not.toHaveAttribute(
+      'onerror',
+    );
+    expect(episode.getByText('Run')).not.toHaveAttribute('href');
+  });
+
+  test('removes the inline styles, and marks as decorative the images without an alternative text', async () => {
+    describeDune(
+      '<p style="color: #fff">Pale</p>' +
+        '<img src="https://example.com/border.png">' +
+        '<img src="https://example.com/cover.png" alt="Cover">',
+    );
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    expect(episode.getByText('Pale')).not.toHaveAttribute('style');
+    expect(episode.getByRole('presentation')).toHaveAttribute(
+      'src',
+      'https://example.com/border.png',
+    );
+    expect(episode.getByRole('img', { name: 'Cover' })).toBeInTheDocument();
+  });
+
+  test('opens its links in another tab, which has no access to ours', async () => {
+    describeDune(
+      '<a href="https://example.com" target="_self" rel="opener">Example</a>',
+    );
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    const link = episode.getByRole('link', { name: 'Example' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener');
+  });
+
+  test('in plain text, keeps its line breaks, and its loose URLs are not turned into links', async () => {
+    describeDune('Donate here:\nhttps://example.com/donate');
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    expect(episode.getByText(/^Donate here/).textContent).toBe(
+      'Donate here:\nhttps://example.com/donate',
+    );
+    expect(episode.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  test('in HTML badly closed, does not break the rest of the view', async () => {
+    describeDune('<ul><li><b>Bold</div></section><li>Second</ul>');
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    expect(episode.getAllByRole('listitem')).toHaveLength(2);
+    const player = episode.getByLabelText('Hans Zimmer - Dune');
+    expect(player.closest('b')).toBeNull();
+  });
+
+  test('keeps only the tags of a text, so that those of a third party do not change the structure of the view', async () => {
+    describeDune(
+      '<h1>Credits</h1>' +
+        '<form><input aria-label="Email"><button>Subscribe</button></form>' +
+        '<style>main { display: none }</style>',
+    );
+    renderApp(duneUrl);
+    const episode = await findEpisode('Hans Zimmer - Dune');
+
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(episode.getByText(/Credits/)).toBeVisible();
+    expect(episode.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(episode.queryByRole('button')).not.toBeInTheDocument();
+    expect(episode.queryByText(/display: none/)).not.toBeInTheDocument();
   });
 });
 
@@ -207,3 +300,23 @@ describe('sidebar', () => {
     expect(screen.getByRole('table')).toBeVisible();
   });
 });
+
+/** Gives that description to Dune, the first episode of Song Exploder. */
+function describeDune(description: string | undefined) {
+  const [podcast, first, ...others] = songExploder.results;
+  server.use(
+    http.get(podcastDetailRequest('788236947'), () =>
+      HttpResponse.json({
+        results: [podcast, { ...first, description }, ...others],
+      } as JsonBodyType),
+    ),
+  );
+}
+
+/** Waits for the episode with that title, and looks only inside its section. */
+async function findEpisode(title: string) {
+  const heading = await screen.findByRole('heading', { level: 1, name: title });
+  const section = heading.closest('section');
+  if (!section) throw new Error(`The episode "${title}" has no section`);
+  return within(section);
+}
