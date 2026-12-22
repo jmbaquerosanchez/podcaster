@@ -1,6 +1,6 @@
 import * as v from 'valibot';
-import { hasExpired } from '../domain/expiration';
-import { reportWarning } from '../observability/report';
+import { hasExpired } from '../../domain/expiration';
+import { reportWarning } from '../../observability/report';
 
 /** Goes up every time the type of any of the saved data changes. */
 const version = 1;

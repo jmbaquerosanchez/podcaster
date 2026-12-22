@@ -1,9 +1,9 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
-import type { PodcastDetail } from '../domain/podcast';
-import songExploder from '../test/apple/songExploder.json' with { type: 'json' };
-import { podcastDetailRequest } from '../test/handlers';
-import { server } from '../test/server';
+import type { PodcastDetail } from '../../domain/podcast';
+import songExploder from '../../test/apple/songExploder.json' with { type: 'json' };
+import { podcastDetailRequest } from '../../test/handlers';
+import { server } from '../../test/server';
 import { cachedPodcastDetail, fetchPodcastDetail } from './podcastDetail';
 
 const { signal } = new AbortController();

@@ -1,7 +1,7 @@
 import type { Podcast, PodcastDetail } from '../domain/podcast';
-import { cachedPodcastDetail, fetchPodcastDetail } from './podcastDetail';
+import { cachedPodcastDetail, fetchPodcastDetail } from './apple/podcastDetail';
 import type { Result } from './result';
-import { useCachedRequest } from './useCachedRequest';
+import { useCachedRequest } from './cache/useCachedRequest';
 import { useTopPodcasts } from './useTopPodcasts';
 
 /** The detail of a podcast with its description. */

@@ -93,7 +93,7 @@ export default defineConfig([
       'boundaries/files': [
         { category: 'entry', pattern: 'src/main.tsx' },
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
-        { category: 'data-hook', pattern: 'src/data/**/use*.ts' },
+        { category: 'data-hook', pattern: 'src/data/use*.ts' },
       ],
     },
     rules: {
