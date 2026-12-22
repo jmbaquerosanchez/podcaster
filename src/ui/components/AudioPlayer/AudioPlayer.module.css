@@ -1,0 +1,10 @@
+.player {
+  display: block;
+  width: 100%;
+}
+
+/* Its space is kept while Chrome arranges the controls */
+.arranging {
+  composes: player;
+  visibility: hidden;
+}

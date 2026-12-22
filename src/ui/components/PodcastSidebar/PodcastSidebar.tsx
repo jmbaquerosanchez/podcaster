@@ -6,26 +6,38 @@ import styles from './PodcastSidebar.module.css';
 
 interface PodcastSidebarProps {
   podcast: Podcast;
+  /** Whether its title is the heading of the view, as in the view of the podcast. */
+  titleIsViewHeading: boolean;
 }
 
-export function PodcastSidebar({ podcast }: PodcastSidebarProps) {
+export function PodcastSidebar({
+  podcast,
+  titleIsViewHeading,
+}: PodcastSidebarProps) {
   const path = `/podcast/${podcast.id}`;
+  const link = (
+    <Link to={path} className={styles.podcast}>
+      {/* Without alternative text, because the title right below already names the podcast. */}
+      <img
+        src={podcast.imageUrl}
+        alt=""
+        width={340}
+        height={340}
+        className={styles.image}
+      />
+      <span className={styles.title}>{podcast.title}</span>
+    </Link>
+  );
 
   return (
     <div className={styles.sidebar}>
-      <ViewHeading title={podcast.title} className={styles.heading}>
-        <Link to={path} className={styles.podcast}>
-          {/* Without alternative text, because the title right below already names the podcast. */}
-          <img
-            src={podcast.imageUrl}
-            alt=""
-            width={340}
-            height={340}
-            className={styles.image}
-          />
-          <span className={styles.title}>{podcast.title}</span>
-        </Link>
-      </ViewHeading>
+      {titleIsViewHeading ? (
+        <ViewHeading title={podcast.title} className={styles.heading}>
+          {link}
+        </ViewHeading>
+      ) : (
+        <p className={styles.heading}>{link}</p>
+      )}
       <p className={styles.author}>
         by <Link to={path}>{podcast.author}</Link>
       </p>

@@ -1,0 +1,12 @@
+.layout {
+  display: grid;
+  gap: var(--space-l);
+}
+
+@media (width >= 45rem) {
+  .layout {
+    grid-template-columns: minmax(13rem, 25%) minmax(0, 1fr);
+    column-gap: var(--space-sidebar);
+    align-items: start;
+  }
+}

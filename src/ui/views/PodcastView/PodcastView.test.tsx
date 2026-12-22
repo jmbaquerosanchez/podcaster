@@ -91,12 +91,21 @@ describe('episodes', () => {
     ]);
   });
 
-  test('the title of each one links to it', async () => {
+  test('the title of each one leads to it', async () => {
     renderApp('/podcast/788236947');
+    const link = await screen.findByRole('link', {
+      name: 'Hans Zimmer - Dune',
+    });
+    expect(link).toHaveAttribute(
+      'href',
+      '/podcast/788236947/episode/1000806471007',
+    );
+
+    await userEvent.click(link);
 
     expect(
-      await screen.findByRole('link', { name: 'Hans Zimmer - Dune' }),
-    ).toHaveAttribute('href', '/podcast/788236947/episode/1000806471007');
+      screen.getByRole('heading', { level: 1, name: 'Hans Zimmer - Dune' }),
+    ).toBeVisible();
   });
 
   test('one without audio is not in the table, which says how many there are', async () => {
@@ -171,7 +180,9 @@ describe('loading', () => {
 
   test('coming back shows the podcast at once, without asking Apple again', async () => {
     renderApp('/podcast/788236947');
-    await screen.findByRole('table');
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Hans Zimmer - Dune' }),
+    );
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
     const request = vi.spyOn(globalThis, 'fetch');
 
