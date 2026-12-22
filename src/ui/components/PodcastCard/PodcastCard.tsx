@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { Podcast } from '../../../domain/podcast';
+import { PodcastImage } from '../PodcastImage/PodcastImage';
 import styles from './PodcastCard.module.css';
 
 interface PodcastCardProps {
@@ -11,12 +12,8 @@ interface PodcastCardProps {
 export function PodcastCard({ podcast, eagerImage }: PodcastCardProps) {
   return (
     <Link to={`/podcast/${podcast.id}`} className={styles.card}>
-      {/* Without alternative text, because the title right below already names the podcast. */}
-      <img
-        src={podcast.imageUrl}
-        alt=""
-        width={340}
-        height={340}
+      <PodcastImage
+        podcast={podcast}
         loading={eagerImage ? 'eager' : 'lazy'}
         className={styles.image}
       />

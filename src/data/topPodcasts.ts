@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { listLength, type Podcast, type TopPodcasts } from '../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from './cache';
-import { lightImageUrl } from './lightImageUrl';
+import { imageUrls } from './imageUrls';
 import { SavedPodcastSchema } from './savedPodcast';
 
 const LabelSchema = v.object({ label: v.pipe(v.string(), v.nonEmpty()) });
@@ -73,7 +73,7 @@ function toPodcast(entry: v.InferOutput<typeof EntrySchema>): Podcast {
     id: entry.id.attributes['im:id'],
     title: entry['im:name'].label,
     author: entry['im:artist'].label,
-    imageUrl: lightImageUrl(largestImage.label),
+    ...imageUrls(largestImage.label),
     ...(entry.summary && { description: entry.summary.label }),
   };
 }

@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import type { Episode, Podcast, PodcastDetail } from '../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from './cache';
-import { lightImageUrl } from './lightImageUrl';
+import { imageUrls } from './imageUrls';
 import { SavedPodcastSchema } from './savedPodcast';
 
 const TextSchema = v.pipe(v.string(), v.nonEmpty());
@@ -98,7 +98,7 @@ function toPodcast(result: v.InferOutput<typeof PodcastSchema>): Podcast {
     id: String(result.collectionId),
     title: result.collectionName,
     author: result.artistName,
-    imageUrl: lightImageUrl(result.artworkUrl600),
+    ...imageUrls(result.artworkUrl600),
   };
 }
 

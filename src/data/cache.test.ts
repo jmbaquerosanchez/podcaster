@@ -23,19 +23,19 @@ test('an entry has the version of its format, the date of the request and the da
 
   const text = localStorage.getItem('podcaster:greeting') ?? '';
   expect(JSON.parse(text)).toEqual({
-    version: 1,
+    version: 2,
     requestedAt: noon,
     data: 'hello',
   });
 });
 
 test.for([
-  ['is not JSON', '{"version":1,"reques'],
+  ['is not JSON', '{"version":2,"reques'],
   ['is not an object', 'null'],
   ['has no date', entry({ requestedAt: undefined })],
   ['has no data', entry({ data: undefined })],
   ['has data of another type', entry({ data: 42 })],
-  ['is of another version', entry({ version: 0 })],
+  ['is of another version', entry({ version: 1 })],
   ['has no version', entry({ version: undefined })],
 ] as const)('an entry that %s does not count', ([, text]) => {
   vi.setSystemTime(noon);
@@ -52,7 +52,7 @@ describe('without space for a new entry', () => {
 
   test('deletes the ones that can no longer be read, and saves it', () => {
     saveToCache('expired', large, noon);
-    localStorage.setItem('podcaster:old', entry({ version: 0 }));
+    localStorage.setItem('podcaster:old', entry({ version: 1 }));
     vi.setSystemTime('2026-12-18T12:00:00Z');
 
     saveToCache('new', large, Date.now());
@@ -93,7 +93,7 @@ describe('without space for a new entry', () => {
 
 function entry(wrong: object) {
   return JSON.stringify({
-    version: 1,
+    version: 2,
     requestedAt: noon,
     data: 'hello',
     ...wrong,
