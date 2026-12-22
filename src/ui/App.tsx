@@ -5,6 +5,7 @@ import { PodcastIdGuard } from './components/PodcastIdGuard/PodcastIdGuard';
 import { FilterProvider } from './contexts/FilterContext';
 import { NavigationProvider } from './contexts/NavigationContext';
 import { ViewFocusProvider } from './contexts/ViewFocusContext';
+import { EpisodeView } from './views/EpisodeView/EpisodeView';
 import { MainView } from './views/MainView/MainView';
 import { NotFoundView } from './views/NotFoundView/NotFoundView';
 import { PodcastView } from './views/PodcastView/PodcastView';
@@ -21,6 +22,7 @@ export function App() {
                 <Route path="/" element={<MainView />} />
                 <Route path="/podcast/:podcastId" element={<PodcastIdGuard />}>
                   <Route index element={<PodcastView />} />
+                  <Route path="episode/:episodeId" element={<EpisodeView />} />
                 </Route>
                 <Route path="*" element={<NotFoundView />} />
               </Routes>

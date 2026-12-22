@@ -10,6 +10,19 @@ import { server } from './server';
 const unansweredRequests: string[] = [];
 const consoleMessages: unknown[][] = [];
 
+// jsdom has no ResizeObserver. Without layout there is nothing to measure, so it never answers.
+globalThis.ResizeObserver = class implements ResizeObserver {
+  observe() {
+    // Nothing changes size.
+  }
+  unobserve() {
+    // Nothing is observed.
+  }
+  disconnect() {
+    // Nothing is observed.
+  }
+};
+
 server.events.on('request:unhandled', ({ request }) => {
   unansweredRequests.push(`${request.method} ${request.url}`);
 });

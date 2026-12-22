@@ -2,7 +2,7 @@ import { useParams } from 'react-router';
 import { usePodcastDetail } from '../../../data/usePodcastDetail';
 import { EpisodeTable } from '../../components/EpisodeTable/EpisodeTable';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
-import { PodcastSidebar } from '../../components/PodcastSidebar/PodcastSidebar';
+import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
 import { useReportWaiting } from '../../contexts/NavigationContext';
 import { NotFoundView } from '../NotFoundView/NotFoundView';
@@ -26,8 +26,7 @@ export function PodcastView() {
 
   const { podcast, totalEpisodes, episodes } = result.data;
   return (
-    <div className={styles.view}>
-      <PodcastSidebar podcast={podcast} />
+    <PodcastLayout podcast={podcast} titleIsViewHeading>
       <section>
         <h2 className={styles.total}>Episodes: {totalEpisodes}</h2>
         <div className={styles.episodes}>
@@ -38,6 +37,6 @@ export function PodcastView() {
           )}
         </div>
       </section>
-    </div>
+    </PodcastLayout>
   );
 }

@@ -32,7 +32,7 @@
   text-decoration: underline;
 }
 
-/* The width at which the sidebar goes above the episodes, in PodcastView.module.css */
+/* The width at which the sidebar goes above the episodes, in PodcastLayout.module.css */
 @media (width < 45rem) {
   .cut {
     display: -webkit-box;

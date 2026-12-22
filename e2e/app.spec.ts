@@ -86,6 +86,44 @@ const views: View[] = [
     ],
   },
   {
+    name: 'an episode',
+    path: '/podcast/788236947/episode/1000806471007',
+    heading: 'Hans Zimmer - Dune',
+    content: 'Hans Zimmer - Dune',
+  },
+  {
+    name: 'an episode without a description',
+    path: '/podcast/788236947/episode/1000806471007',
+    heading: 'Hans Zimmer - Dune',
+    content: 'Hans Zimmer - Dune',
+    responses: [
+      http.get(podcastDetailRequest('788236947'), () => {
+        const [podcast, first, ...others] = songExploder.results;
+        return HttpResponse.json({
+          results: [podcast, { ...first, description: undefined }, ...others],
+        });
+      }),
+    ],
+  },
+  {
+    name: 'an episode when Apple fails',
+    path: '/podcast/788236947/episode/1000806471007',
+    heading: 'Episode',
+    content: 'Something went wrong. Please try again later.',
+    logsError: true,
+    responses: [
+      http.get(podcastDetailRequest('788236947'), () =>
+        HttpResponse.json({}, { status: 503 }),
+      ),
+    ],
+  },
+  {
+    name: 'an episode that does not exist',
+    path: '/podcast/788236947/episode/1000000000000',
+    heading: 'Not found',
+    content: 'See the top podcasts',
+  },
+  {
     name: 'a podcast that does not exist',
     path: '/podcast/404',
     heading: 'Not found',

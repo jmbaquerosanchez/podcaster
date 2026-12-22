@@ -4,9 +4,11 @@
   overflow-wrap: anywhere;
 }
 
+/* The same whether it is the heading of the view or not */
 .heading {
   margin: 0;
   font-size: var(--font-size-m);
+  font-weight: var(--font-weight-bold);
 }
 
 .podcast {

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { apiUrl, imagesUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
+import { silence } from './silence';
 
 test.describe('content security policy', () => {
   test.describe('what it blocks', () => {
@@ -44,6 +45,12 @@ test.describe('content security policy', () => {
         tag: 'img',
         attributes: { src: 'https://example.com/cover.png' },
         directive: 'img-src',
+      },
+      {
+        name: 'an audio without HTTPS',
+        tag: 'audio',
+        attributes: { src: 'http://example.com/episode.mp3' },
+        directive: 'media-src',
       },
       {
         name: 'a page inside the app',
@@ -158,6 +165,29 @@ test.describe('content security policy', () => {
     }, url);
 
     expect(width).toBe(42);
+  });
+
+  test('audio loads from any site with HTTPS', async ({ page, network }) => {
+    const url = 'https://example.com/episode.wav';
+    network.use(
+      http.get(url, () =>
+        HttpResponse.arrayBuffer(silence(1), {
+          headers: { 'Content-Type': 'audio/wav' },
+        }),
+      ),
+    );
+    await page.goto('/');
+
+    const seconds = await page.evaluate(async (url) => {
+      const audio = new Audio(url);
+      await new Promise((resolve, reject) => {
+        audio.onloadedmetadata = resolve;
+        audio.onerror = reject;
+      });
+      return audio.duration;
+    }, url);
+
+    expect(seconds).toBe(1);
   });
 });
 
