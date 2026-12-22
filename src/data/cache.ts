@@ -31,6 +31,9 @@ export function saveToCache(key: string, data: unknown, requestedAt: number) {
     saveMakingSpace(prefix + key, entry);
   } catch {
     // It does not fit, or the browser does not allow it. The app works the same, with more requests.
+
+    // TODO: This is a good place to use an observability tool, like Sentry, to know how often it happens
+    // and in which browsers.
   }
 }
 
