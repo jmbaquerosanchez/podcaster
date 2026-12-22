@@ -79,7 +79,13 @@ export default defineConfig([
     plugins: { boundaries },
     settings: {
       'import/resolver': { typescript: { project: 'tsconfig.app.json' } },
-      'boundaries/elements': ['domain', 'data', 'ui', 'test'].map((type) => ({
+      'boundaries/elements': [
+        'domain',
+        'data',
+        'ui',
+        'observability',
+        'test',
+      ].map((type) => ({
         type,
         pattern: `src/${type}`,
         partialMatch: false,
@@ -101,13 +107,19 @@ export default defineConfig([
           policies: [
             {
               from: { element: { type: 'data' } },
-              allow: { to: { element: { type: 'domain' } } },
+              allow: {
+                to: [
+                  { element: { type: 'domain' } },
+                  { element: { type: 'observability' } },
+                ],
+              },
             },
             {
               from: { element: { type: 'ui' } },
               allow: {
                 to: [
                   { element: { type: 'domain' } },
+                  { element: { type: 'observability' } },
                   {
                     element: { type: 'data' },
                     file: { categories: 'data-hook' },
@@ -201,8 +213,8 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/{domain,data,ui}/**/*.{ts,tsx}'],
-    ignores: ['src/data/logError.ts', '**/*.test.{ts,tsx}'],
+    files: ['src/{domain,data,ui,observability}/**/*.{ts,tsx}'],
+    ignores: ['src/observability/report.ts', '**/*.test.{ts,tsx}'],
     rules: { 'no-console': 'error' },
   },
 ]);
