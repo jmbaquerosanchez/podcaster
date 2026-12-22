@@ -36,8 +36,9 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
     | { status: 'success'; data: T };
   ```
 
-- **Los errores se registran en la capa `data`, con `reportError`**, que escribe el mensaje y la traza. Cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
-- **Lo que conviene saber de la app en uso pasa por `src/observability/report.ts`**: `reportError` para un error que la app supera y `reportWarning` para cuando sigue con un plan B. Hoy lo escriben en la consola; un servicio como Sentry se conectaría solo ahí. Lo pueden usar `data` y `ui`.
+- **Lo que conviene saber de la app en uso se registra con `src/observability/report.ts`**, el único sitio que decide adónde va: hoy, a la consola; un servicio como Sentry se conectaría solo ahí. `observability` es una capa más, que no importa de ninguna y que pueden usar `data` y `ui`.
+- **`reportError`, para un error que la app supera**, con su mensaje y su traza. Los de las peticiones los registra la capa `data`, así que cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
+- **`reportWarning`, para cuando la app sigue con un plan B**, como no poder guardar en la caché. Junto con los errores, es lo único que puede aparecer en la consola, y se avisa una vez por carga de página, no en cada intento: con eso basta para saber que pasa, y no se llena la consola de quien no puede hacer nada con el aviso.
 
 ## CSS
 
