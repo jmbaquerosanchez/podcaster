@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { logError } from './logError';
 
 /** Asks the API for the data of a path. What arrives is still to be validated. */
-export async function askApi(
+export async function fetchApi(
   path: string,
   signal: AbortSignal,
 ): Promise<unknown> {
