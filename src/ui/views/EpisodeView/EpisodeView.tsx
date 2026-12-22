@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import { useEpisode } from '../../../data/useEpisode';
 import { AudioPlayer } from '../../components/AudioPlayer/AudioPlayer';
+import { EpisodeDescription } from '../../components/EpisodeDescription/EpisodeDescription';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
@@ -30,7 +31,7 @@ export function EpisodeView() {
       <section className={styles.episode}>
         <ViewHeading title={episode.title} className={styles.title} />
         {episode.description && (
-          <p className={styles.description}>{episode.description}</p>
+          <EpisodeDescription description={episode.description} />
         )}
         <div className={styles.player}>
           <AudioPlayer src={episode.audioUrl} name={episode.title} />

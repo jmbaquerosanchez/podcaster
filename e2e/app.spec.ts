@@ -106,6 +106,12 @@ const views: View[] = [
     ],
   },
   {
+    name: 'an episode with a description in HTML',
+    path: '/podcast/788236947/episode/1000805166323',
+    heading: 'Madison Cunningham - My Full Name',
+    content: 'songexploder.net/madison-cunningham',
+  },
+  {
     name: 'an episode when Apple fails',
     path: '/podcast/788236947/episode/1000806471007',
     heading: 'Episode',

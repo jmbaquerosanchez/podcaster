@@ -1,0 +1,42 @@
+.description {
+  margin: 0;
+  font-size: var(--font-size-s);
+  font-style: italic;
+}
+
+/* Most come as plain text, with their own line breaks */
+.text {
+  composes: description;
+  white-space: pre-line;
+}
+
+/* In HTML, the tags make the lines, not the line breaks between them */
+.html {
+  composes: description;
+}
+
+.html p,
+.html ul,
+.html ol {
+  margin: 0 0 var(--space-s);
+}
+
+.html ul,
+.html ol {
+  padding-inline-start: var(--space-l);
+}
+
+.html > :last-child {
+  margin-block-end: 0;
+}
+
+/* Inside a text, the colour alone does not tell a link apart */
+.html a {
+  text-decoration: underline;
+}
+
+/* Their size is unknown, and on a mobile they could be wider than the screen */
+.html img {
+  max-width: 100%;
+  height: auto;
+}

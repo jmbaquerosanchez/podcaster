@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { apiUrl, imagesUrl } from '../src/test/handlers';
+import { apiUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 import { silence } from './silence';
 
@@ -41,9 +41,9 @@ test.describe('content security policy', () => {
         directive: 'style-src-elem',
       },
       {
-        name: 'an image from another site',
+        name: 'an image without HTTPS',
         tag: 'img',
-        attributes: { src: 'https://example.com/cover.png' },
+        attributes: { src: 'http://example.com/cover.png' },
         directive: 'img-src',
       },
       {
@@ -144,8 +144,8 @@ test.describe('content security policy', () => {
     expect(body).toEqual({ id: 42 });
   });
 
-  test('images load from their host', async ({ page, network }) => {
-    const url = `${imagesUrl}/image.svg`;
+  test('images load from any site with HTTPS', async ({ page, network }) => {
+    const url = 'https://example.com/image.svg';
     const image =
       '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42"/>';
     network.use(
