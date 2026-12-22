@@ -48,14 +48,7 @@ const forbiddenLibraries = [
 ];
 
 export default defineConfig([
-  globalIgnores([
-    'dist',
-    'playwright-report',
-    'test-results',
-    '.lighthouseci',
-    '.agents',
-    '.claude',
-  ]),
+  globalIgnores(['dist', 'playwright-report', 'test-results', '.lighthouseci']),
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     languageOptions: {
