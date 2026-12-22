@@ -3,6 +3,7 @@ import { listLength, type Podcast, type TopPodcasts } from '../domain/podcast';
 import { askApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from './cache';
 import { lightImageUrl } from './lightImageUrl';
+import { SavedPodcastSchema } from './savedPodcast';
 
 const LabelSchema = v.object({ label: v.pipe(v.string(), v.nonEmpty()) });
 
@@ -31,15 +32,8 @@ const ResponseSchema = v.object({
 
 const cacheKey = 'topPodcasts';
 
-const TopPodcastsSchema: v.GenericSchema<unknown, TopPodcasts> = v.array(
-  v.object({
-    id: v.string(),
-    title: v.string(),
-    author: v.string(),
-    imageUrl: v.string(),
-    description: v.exactOptional(v.string()),
-  }),
-);
+const TopPodcastsSchema: v.GenericSchema<unknown, TopPodcasts> =
+  v.array(SavedPodcastSchema);
 
 export function cachedTopPodcasts() {
   return readFromCache(cacheKey, TopPodcastsSchema);

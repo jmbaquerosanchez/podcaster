@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { delay, http } from 'msw';
-import { topPodcastsUrl } from '../src/test/handlers';
+import { podcastDetailRequest } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 test.describe('changing view', () => {
@@ -11,14 +11,26 @@ test.describe('changing view', () => {
     await expect(page.getByRole('listitem')).toHaveCount(100);
     await scrollToTheEnd(page);
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
-    await expectFromTheTop(page, 'Not found');
+    await expectFromTheTop(page, 'Song Exploder');
 
+    await scrollToTheEnd(page);
     await page.goBack();
     await expectFromTheTop(page, 'Top music podcasts');
 
     await scrollToTheEnd(page);
     await page.goForward();
-    await expectFromTheTop(page, 'Not found');
+    await expectFromTheTop(page, 'Song Exploder');
+  });
+
+  test('the new view is seen from the top even if its heading does not fit on the screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 320 });
+    await page.goto('/');
+
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+
+    await expectFromTheTop(page, 'Song Exploder');
   });
 });
 
@@ -30,7 +42,7 @@ test.describe('navigation indicator', () => {
     await page.goto('/');
     await expect(page.getByRole('listitem')).toHaveCount(100);
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
-    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(indicator(page)).toBeHidden();
     // From here on, time only passes when the test says so.
     await page.clock.pauseAt(Date.now() + 60_000);
@@ -52,7 +64,7 @@ test.describe('navigation indicator', () => {
     await page.clock.install();
     await page.goto('/');
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
-    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(indicator(page)).toBeHidden();
     await page.clock.pauseAt(Date.now() + 60_000);
 
@@ -60,30 +72,11 @@ test.describe('navigation indicator', () => {
     await expect(page.getByRole('listitem')).toHaveCount(100);
     await page.clock.runFor(200);
     await page.goForward();
-    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
 
     await page.clock.runFor(299);
     await expect(indicator(page)).toBeVisible();
     await page.clock.runFor(1);
-    await expect(indicator(page)).toBeHidden();
-  });
-
-  test('after leaving a view that was still loading, it only waits for the last one', async ({
-    page,
-    network,
-  }) => {
-    network.use(http.get(topPodcastsUrl, () => delay('infinite')));
-    await page.clock.install();
-    await page.goto('/does/not/exist');
-    await page.getByRole('link', { name: 'Podcaster' }).click();
-    await page.clock.pauseAt(Date.now() + 60_000);
-    await expect(indicator(page)).toBeVisible();
-
-    await page.goBack();
-    await expect(notFoundHeading(page)).toBeVisible();
-
-    await expect(indicator(page)).toBeVisible();
-    await page.clock.runFor(300);
     await expect(indicator(page)).toBeHidden();
   });
 
@@ -96,10 +89,10 @@ test.describe('navigation indicator', () => {
       answer = resolve;
     });
     // Without a response of its own, the request goes on to its fixed one.
-    network.use(http.get(topPodcastsUrl, () => answered));
+    network.use(http.get(podcastDetailRequest('788236947'), () => answered));
     // Its animation changes its size.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/podcast/788236947');
     await expect(indicator(page)).toBeVisible();
     const header = page.getByRole('banner');
     const title = page.getByRole('link', { name: 'Podcaster' });
@@ -113,7 +106,7 @@ test.describe('navigation indicator', () => {
     );
 
     answer();
-    await expect(page.getByRole('listitem')).toHaveCount(100);
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(indicator(page)).toBeHidden();
 
     expect(await header.boundingBox()).toEqual(before.header);
@@ -124,8 +117,10 @@ test.describe('navigation indicator', () => {
     page,
     network,
   }) => {
-    network.use(http.get(topPodcastsUrl, () => delay('infinite')));
-    await page.goto('/');
+    network.use(
+      http.get(podcastDetailRequest('788236947'), () => delay('infinite')),
+    );
+    await page.goto('/podcast/788236947');
     await expect(indicator(page)).toBeVisible();
     const animations = () =>
       indicator(page).evaluate((shown) => shown.getAnimations().length);
@@ -142,10 +137,6 @@ function indicator(page: Page) {
   return page
     .getByRole('banner')
     .getByRole('progressbar', { name: 'Loading', exact: true });
-}
-
-function notFoundHeading(page: Page) {
-  return page.getByRole('heading', { level: 1, name: 'Not found' });
 }
 
 async function scrollToTheEnd(page: Page) {

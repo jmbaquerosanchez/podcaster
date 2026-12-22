@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 
 /** The views to audit. To add one, add its path. */
-export const paths = ['/'];
+export const paths = ['/', '/podcast/788236947'];
 
 const origin = 'http://localhost:4173';
 

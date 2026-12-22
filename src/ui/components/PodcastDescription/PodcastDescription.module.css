@@ -1,0 +1,50 @@
+.heading {
+  margin: var(--space-m) 0 var(--space-xs);
+  padding-block-start: var(--space-m);
+  border-block-start: 1px solid var(--color-border);
+  font-size: var(--font-size-s);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-s);
+  font-style: italic;
+  /* Some descriptions have their own line breaks */
+  white-space: pre-line;
+}
+
+/* Until it is expanded. It only cuts it on a mobile. */
+.cut {
+  composes: description;
+}
+
+.toggle {
+  padding: var(--space-xs) 0;
+  border: none;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  text-decoration: underline;
+}
+
+/* The width at which the sidebar goes above the episodes, in PodcastView.module.css */
+@media (width < 45rem) {
+  .cut {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+}
+
+/* Beside the episodes, the description does not push them, and it is always whole */
+@media (width >= 45rem) {
+  .toggle {
+    display: none;
+  }
+}

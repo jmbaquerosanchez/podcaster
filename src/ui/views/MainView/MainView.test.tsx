@@ -49,6 +49,18 @@ test('each card shows the image, the title and the author, and the whole of it l
   );
 });
 
+test('a card leads to its podcast', async () => {
+  renderApp('/');
+
+  await userEvent.click(
+    await screen.findByRole('link', { name: /^Song Exploder/ }),
+  );
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Song Exploder' }),
+  ).toBeInTheDocument();
+});
+
 test('if Apple fails, shows a sentence and logs the message and the trace', async () => {
   const logged = vi.spyOn(console, 'error').mockReturnValue();
   server.use(
