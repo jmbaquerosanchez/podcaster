@@ -18,8 +18,6 @@ test('turns the response from Apple into the podcast, its total of episodes and 
     author: 'Hrishikesh Hirway',
     imageUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/05/7b/35/057b3588-c74c-0334-d8ef-c6b8166d4afc/mza_12324100546486323942.jpg/340x340bb.webp',
-    fallbackImageUrl:
-      'https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/05/7b/35/057b3588-c74c-0334-d8ef-c6b8166d4afc/mza_12324100546486323942.jpg/600x600bb.jpg',
   });
   expect(detail?.totalEpisodes).toBe(385);
   expect(detail?.episodes).toHaveLength(20);

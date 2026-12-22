@@ -3,7 +3,7 @@ import { hasExpired } from '../domain/expiration';
 import { reportWarning } from '../observability/report';
 
 /** Goes up every time the type of any of the saved data changes. */
-const version = 2;
+const version = 1;
 
 /** Tells the entries of the app apart from those of others on the same origin, like localhost. */
 const prefix = 'podcaster:';

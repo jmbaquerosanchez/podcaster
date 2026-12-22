@@ -7,6 +7,5 @@ export const SavedPodcastSchema: v.GenericSchema<unknown, Podcast> = v.object({
   title: v.string(),
   author: v.string(),
   imageUrl: v.string(),
-  fallbackImageUrl: v.exactOptional(v.string()),
   description: v.exactOptional(v.string()),
 });

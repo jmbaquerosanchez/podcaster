@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
@@ -47,48 +47,6 @@ test('each card shows the image, the title and the author, and the whole of it l
     'src',
     expect.stringMatching(/mzstatic\.com.*\/340x340bb\.webp$/),
   );
-});
-
-describe('if the image of a card does not load', () => {
-  test('shows the one Apple links to, and warns', async () => {
-    const warned = vi.spyOn(console, 'warn').mockReturnValue();
-    renderApp('/');
-    const image = await songExploderImage();
-
-    fireEvent.error(image);
-
-    expect(image).toHaveAttribute(
-      'src',
-      expect.stringMatching(/mzstatic\.com.*\/170x170bb\.png$/),
-    );
-    expect(warned).toHaveBeenCalledExactlyOnceWith(
-      'An image did not load, so the one Apple links to is shown',
-      {
-        podcastId: '788236947',
-        url: expect.stringMatching(/\/340x340bb\.webp$/) as string,
-      },
-    );
-  });
-
-  test('and neither does that one, reports an error', async () => {
-    vi.spyOn(console, 'warn').mockReturnValue();
-    const logged = vi.spyOn(console, 'error').mockReturnValue();
-    renderApp('/');
-    const image = await songExploderImage();
-
-    fireEvent.error(image);
-    fireEvent.error(image);
-
-    expect(logged).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        message: 'The image of a podcast did not load',
-      }),
-      {
-        podcastId: '788236947',
-        url: expect.stringMatching(/\/170x170bb\.png$/) as string,
-      },
-    );
-  });
 });
 
 test('a card leads to its podcast', async () => {
@@ -271,11 +229,6 @@ test('if the browser does not allow saving, the podcasts are shown the same', as
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
   expect(warned).toHaveBeenCalledOnce();
 });
-
-async function songExploderImage() {
-  const card = await screen.findByRole('link', { name: /^Song Exploder/ });
-  return within(card).getByRole('presentation');
-}
 
 function field() {
   return screen.getByRole('searchbox', { name: 'Filter podcasts' });

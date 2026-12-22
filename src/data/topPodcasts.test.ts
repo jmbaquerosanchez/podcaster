@@ -18,8 +18,6 @@ test('turns the response from Apple into podcasts, in the same order', async () 
     author: 'The Joe Budden Network',
     imageUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Podcasts113/v4/f2/21/fa/f221fabd-017f-5125-633b-f1fe4f39802a/mza_182995249085044287.jpg/340x340bb.webp',
-    fallbackImageUrl:
-      'https://is1-ssl.mzstatic.com/image/thumb/Podcasts113/v4/f2/21/fa/f221fabd-017f-5125-633b-f1fe4f39802a/mza_182995249085044287.jpg/170x170bb.png',
     description:
       'Tune into Joe Budden and his friends. Follow along the crazy adventures of these very random friends.',
   });
@@ -74,8 +72,6 @@ test.for([undefined, {}, { label: '' }])(
 );
 
 test('takes the largest image, whatever their order', async () => {
-  // Their URLs do not have the shape of those of Apple.
-  vi.spyOn(console, 'warn').mockReturnValue();
   const image = (height: string) => ({
     label: `https://example.com/${height}.png`,
     attributes: { height },

@@ -6,8 +6,6 @@ export interface Podcast {
   title: string;
   author: string;
   imageUrl: string;
-  /** The one Apple links to, in case `imageUrl` does not load. Only when they are different. */
-  fallbackImageUrl?: string;
   description?: string;
 }
 

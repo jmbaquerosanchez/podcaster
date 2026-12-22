@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import type { Podcast } from '../../../domain/podcast';
 import { PodcastDescription } from '../PodcastDescription/PodcastDescription';
-import { PodcastImage } from '../PodcastImage/PodcastImage';
 import { ViewHeading } from '../ViewHeading/ViewHeading';
 import styles from './PodcastSidebar.module.css';
 
@@ -18,7 +17,14 @@ export function PodcastSidebar({
   const path = `/podcast/${podcast.id}`;
   const link = (
     <Link to={path} className={styles.podcast}>
-      <PodcastImage podcast={podcast} className={styles.image} />
+      {/* Without alternative text, because the title right below already names the podcast. */}
+      <img
+        src={podcast.imageUrl}
+        alt=""
+        width={340}
+        height={340}
+        className={styles.image}
+      />
       <span className={styles.title}>{podcast.title}</span>
     </Link>
   );
