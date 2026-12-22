@@ -3,7 +3,7 @@ import type { Episode, Podcast, PodcastDetail } from '../../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from '../cache/cache';
 import { lightImageUrl } from './lightImageUrl';
-import { SavedPodcastSchema } from '../cache/savedPodcast';
+import { SavedPodcastSchema } from './savedPodcast';
 
 const TextSchema = v.pipe(v.string(), v.nonEmpty());
 const UrlSchema = v.pipe(v.string(), v.url());

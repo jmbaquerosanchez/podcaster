@@ -25,8 +25,8 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
 | Carpeta | Qué va en ella |
 |---|---|
 | La raíz | La interfaz de la capa: los hooks de datos, `use*.ts`, y el tipo `Result` que devuelven |
-| `apple/` | Lo que sabe de Apple: cómo pedirle los datos y cómo leer sus respuestas |
-| `cache/` | Lo que sabe de guardar y recuperar los datos, y el hook genérico que mira la caché antes de pedirlos |
+| `apple/` | Lo que sabe de los podcasts: cómo pedírselos a Apple, cómo leer sus respuestas y en qué forma se guardan |
+| `cache/` | El mecanismo para guardar y recuperar datos, sin saber cuáles son, y el hook genérico que mira la caché antes de pedirlos |
 
 - **`ui` solo importa los hooks de la raíz.** ESLint no le deja importar los de `cache/`, que son internos.
 - **Las dependencias van en un solo sentido:** la raíz usa `apple/` y `cache/`, y `apple/` usa `cache/`. `cache/` no importa nada de `apple/`, así que si Apple cambia sus datos solo cambia `apple/`.

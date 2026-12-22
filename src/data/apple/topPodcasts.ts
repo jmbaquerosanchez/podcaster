@@ -7,7 +7,7 @@ import {
 import { fetchApi, validate, validItems } from './api';
 import { readFromCache, saveToCache } from '../cache/cache';
 import { lightImageUrl } from './lightImageUrl';
-import { SavedPodcastSchema } from '../cache/savedPodcast';
+import { SavedPodcastSchema } from './savedPodcast';
 
 const LabelSchema = v.object({ label: v.pipe(v.string(), v.nonEmpty()) });
 
