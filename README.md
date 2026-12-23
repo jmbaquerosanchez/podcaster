@@ -22,9 +22,9 @@ npm ci
 | Desarrollo | `npm run dev` | <http://localhost:5173> | Sin minimizar, y se recargan al guardar |
 | Producción | `npm run build && npm run preview` | <http://localhost:4173> | Concatenados, con un solo archivo de JavaScript, y minimizados |
 
-El modo producción se sirve con las mismas cabeceras que el despliegue: la CSP, la regla de las rutas y la caché de los assets, que lee de [vercel.json](vercel.json).
+El modo producción se sirve con las mismas cabeceras que el despliegue: las de seguridad, la regla de las rutas y la caché de los assets, que lee de [vercel.json](vercel.json).
 
-Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.env](.env). Para pedirlos a otra, se construye la app con la variable de entorno `VITE_API_URL`. Si es de otro sitio, hay que admitirla también en el `connect-src` de [vercel.json](vercel.json).
+Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.env](.env). Para pedirlos a otra, se construye la app con la variable de entorno `VITE_API_URL`, o se pone en un `.env.local`, que git ignora. Si es de otro sitio, hay que admitirla también en el `connect-src` de [vercel.json](vercel.json). En `.env` solo van valores públicos: está en el repositorio, y las variables `VITE_` pueden acabar en el JavaScript que se descarga.
 
 ## Comprobar el código
 
@@ -114,7 +114,7 @@ Cada requisito, con el test que lo prueba. Los nombres de los tests están en in
 | Playwright y axe | Los tests en Chrome, y WCAG 2.2 AA | Lo que el navegador simulado no ve: recargas, saltos de layout, contraste |
 | ESLint 9, Stylelint, Prettier, Husky, lint-staged y commitlint | El código, el CSS y los mensajes, en cada commit | ESLint 9 y no 10, porque el plugin de accesibilidad aún no admite la 10. Stylelint, con las convenciones de CSS de [docs/conventions.md](docs/conventions.md) |
 | size-limit y Lighthouse CI | Los presupuestos de rendimiento, en cada PR | Ver [Rendimiento](#rendimiento) |
-| Vercel | El despliegue, con una versión de prueba por PR | Sirve los archivos con la CSP y la regla de las rutas de [vercel.json](vercel.json) |
+| Vercel | El despliegue, con una versión de prueba por PR | Sirve los archivos con las cabeceras de seguridad y la regla de las rutas de [vercel.json](vercel.json) |
 
 ## Arquitectura
 
@@ -181,7 +181,7 @@ Las flechas numeradas son el recorrido de los datos al abrir una vista, y las de
 - **Validar en la frontera.** Lo que llega de Apple o sale de la caché se valida y se convierte a los tipos de `domain` en cuanto entra. Dentro de la app no hay datos sin comprobar ni nombres de Apple ([Datos de Apple](#datos-de-apple)).
 - **Reglas puras en `domain`**, sin React ni librerías, que se prueban solo con datos: el filtro que encuentra «Tiësto» al escribir «tiesto», los formatos de fecha y duración y la caducidad.
 - **Las vistas componen y los componentes pintan.** Solo las vistas llaman a los hooks de datos, y los componentes reciben por props lo que muestran ([Componentes](#componentes)).
-- **Cada dato que podría desviarse está en un solo sitio**: la dirección de Apple en [.env](.env), que leen las peticiones y la conexión anticipada; la CSP y las rutas en [vercel.json](vercel.json), que leen el despliegue y los tests; los colores y los espaciados en [global.css](src/ui/global.css); y adónde va lo que se registra, en [report.ts](src/observability/report.ts).
+- **Cada dato que podría desviarse está en un solo sitio**: la dirección de Apple en [.env](.env), que leen las peticiones y la conexión anticipada; las cabeceras y las rutas en [vercel.json](vercel.json), que leen el despliegue y los tests; los colores y los espaciados en [global.css](src/ui/global.css); y adónde va lo que se registra, en [report.ts](src/observability/report.ts).
 
 ### Estado compartido
 
@@ -392,10 +392,12 @@ Los colores del diseño que no llegan a AA y la falta de transcripciones están 
 
 La app muestra HTML de terceros, el de las descripciones de los episodios, así que tiene dos barreras:
 
-- **DOMPurify limpia el HTML al mostrarlo.** Conserva los enlaces, las negritas, las cursivas, los párrafos, las listas y las imágenes, y de lo demás solo el texto: un encabezado, un formulario o un estilo de un tercero podrían cambiar la estructura de la vista o fallar WCAG. Los enlaces se abren en otra pestaña, que no tiene acceso a la app. Si al limpiarla no queda ninguna etiqueta, es texto plano, como casi todas, y conserva sus saltos de línea.
+- **DOMPurify limpia el HTML al mostrarlo.** Conserva los enlaces, las negritas, las cursivas, los párrafos, las listas y las imágenes, y de lo demás solo el texto: un encabezado, un formulario o un estilo de un tercero podrían cambiar la estructura de la vista o fallar WCAG. Los enlaces se abren en otra pestaña, que no tiene acceso a la app. Ese ajuste se hace sobre el HTML ya limpio, y no con un hook de DOMPurify, que se aplicaría a cualquier otra limpieza de la app. Si al limpiarla no queda ninguna etiqueta, es texto plano, como casi todas, y conserva sus saltos de línea.
 - **Una política de seguridad de contenido (CSP)** impide que se ejecute lo que se escape. Solo admite scripts y estilos propios, datos de Apple, e imágenes y audio de cualquier sitio con HTTPS, porque cada podcast aloja su audio donde quiere.
 
-La CSP, la regla de las rutas y la caché de los archivos se definen una sola vez, en [vercel.json](vercel.json), y el servidor local de producción también las lee de ahí ([vite.config.ts](vite.config.ts)). Así los tests de navegador comprueban lo mismo que se despliega, y el que exige la consola limpia detecta lo que la CSP bloquee de más. En desarrollo no se aplican, porque Vite necesita inyectar código para recargar los cambios.
+Con la CSP van otras cuatro cabeceras. El navegador no adivina el tipo de un archivo (`X-Content-Type-Options`), y ni los enlaces ni las imágenes de terceros saben desde qué página llega el usuario (`Referrer-Policy`). Una ventana que abra la app no tiene acceso a ella (`Cross-Origin-Opener-Policy`), y la cámara, el micrófono y la ubicación quedan denegados, porque la app no los usa (`Permissions-Policy`). HSTS no hace falta, porque ya la envía Vercel.
+
+Las cabeceras, la regla de las rutas y la caché de los archivos se definen una sola vez, en [vercel.json](vercel.json), y el servidor local de producción también las lee de ahí ([vite.config.ts](vite.config.ts)). Así los tests de navegador comprueban lo mismo que se despliega, y el que exige la consola limpia detecta lo que la CSP bloquee de más. En desarrollo no se aplican, porque Vite necesita inyectar código para recargar los cambios.
 
 ## Decisiones que se apartan de lo esperado
 
