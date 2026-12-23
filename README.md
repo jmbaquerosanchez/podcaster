@@ -219,7 +219,7 @@ El rendimiento se trata con presupuestos que CI hace cumplir en cada PR, no con 
 | Accesibilidad, buenas prácticas y SEO, en cada vista | 100 | 100 en las tres | Lighthouse CI |
 | Saltos de layout al abrir cada vista | 0 | 0 | Playwright |
 
-Las mediciones son del 22 de diciembre de 2026, las de Lighthouse en el CI del [PR #16](https://github.com/jmbaquerosanchez/podcaster/pull/16). Lighthouse se queda con la mediana de tres pasadas y usa las respuestas fijas de los tests, para que un fallo de Apple no bloquee un PR. En móvil saca 95, 98 y 93, y solo informa: sin SSR, la primera carga sale penalizada en ese perfil.
+Lighthouse se queda con la mediana de tres pasadas y usa las respuestas fijas de los tests, para que un fallo de Apple no bloquee un PR. En móvil saca en torno a 95 pero esta configurado para solo informar sin provocar el fallo del pipeline: sin SSR, la primera carga se penaliza especialmente para el perfil de móvil.
 
 ### Qué se ha optimizado
 
@@ -368,6 +368,7 @@ Lo que hay está pensado para tres vistas de solo lectura y una persona. Estos s
 | `v0.1.0` | La plantilla adaptada al proyecto |
 | `v0.2.0` | La pantalla principal, con el listado, el filtro y la caché |
 | `v0.3.0` | La pantalla del podcast, con sus episodios |
-| `v1.0.0` | La entrega: la pantalla del episodio con su reproductor, el HTML de las descripciones limpio, la capa de observabilidad y este README |
+| `v0.4.0` | La pantalla del episodio, con su reproductor |
+| `v1.0.0` | La entrega: Con el codigo refactorizado y la documentación actualizada |
 
 El historial completo: [issues](https://github.com/jmbaquerosanchez/podcaster/issues?q=is%3Aissue), [PRs](https://github.com/jmbaquerosanchez/podcaster/pulls?q=is%3Apr) y [commits de `main`](https://github.com/jmbaquerosanchez/podcaster/commits/main).
