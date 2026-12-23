@@ -18,7 +18,7 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
 
 - **Cada vista y cada componente tiene su carpeta**, con su mismo nombre y con su CSS y su test dentro: `Header/Header.tsx` y `Header/Header.module.css`. También si de momento solo hay un `.tsx`, para no mover archivos al añadir el resto.
 - **Cada contexto es un solo archivo**, que exporta su proveedor y sus hooks: `NavigationContext.tsx`, con `NavigationProvider` y `useNavigationStatus`. No tiene carpeta propia porque no lleva CSS y se prueba desde las vistas.
-- **Toda vista lleva test**, y `src/ui/views/views.test.ts` falla si a una le falta. Un componente o un hook, solo en el caso que dice la costura *Vista* de [Tests](#tests).
+- **Toda vista lleva test**, y `src/ui/views/views.test.ts` falla si a una le falta. Un componente o un hook, solo en el caso que dice el nivel *Vista* de [Tests](#tests).
 
 ## Carpetas de `src/data`
 
@@ -62,9 +62,9 @@ Stylelint comprueba todas salvo la de `visuallyHidden` (`stylelint.config.js`). 
 
 ## Tests
 
-Cada comportamiento se prueba en la más barata de las tres costuras que pueda observarlo:
+Cada comportamiento se prueba en el más barato de los tres niveles que pueda observarlo:
 
-| Costura | Qué se prueba ahí | Dónde están sus tests y sus dobles | Comando para un archivo |
+| Nivel | Qué se prueba ahí | Dónde están sus tests y sus dobles | Comando para un archivo |
 |---|---|---|---|
 | Módulo | La lógica sin React, por la interfaz pública de cada módulo: los datos de la API convertidos en los nuestros, la caché y su caducidad con el reloj controlado, y las reglas de `src/domain`. | `src/**/*.test.ts`, junto a su módulo. Los dobles, en `src/test/`: respuestas fijas de la API servidas en la frontera HTTP, no un doble de nuestros módulos | `npm test -- <file>` |
 | Vista | Lo que el usuario ve y hace en una ruta, montada con su router y sus contextos en un navegador simulado. Los componentes y los hooks se prueban a través de ella. Uno tiene su propio test solo si tiene lógica propia con casos que desde la pantalla cuesta provocar; si solo pinta lo que recibe, lo cubre su vista. | `src/**/*.test.tsx`, junto a la vista, el componente o el hook, con los mismos dobles de `src/test/` | `npm test -- <file>` |

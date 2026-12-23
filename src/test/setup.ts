@@ -51,11 +51,15 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // Removes the responses that the test added for itself.
   server.resetHandlers();
 
   const requests = unansweredRequests.splice(0);
   const messages = consoleMessages.splice(0);
+
+  // The network guard.
   expect(requests, 'requests without a fixed response').toEqual([]);
+  // The console guard.
   expect(messages, 'messages in the console').toEqual([]);
 });
 
