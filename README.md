@@ -50,7 +50,7 @@ Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.en
 | Tecnología | Para qué | Por qué esta |
 |---|---|---|
 | React 19 y TypeScript 6 | La interfaz y los tipos | TypeScript 6 y no 7, porque typescript-eslint aún no admite la 7 |
-| Vite | El servidor de desarrollo y la build | El mismo resultado que con Webpack, con bastante menos configuración que mantener. Basta porque la app es una SPA sin SSR ([Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado)) |
+| Vite | El servidor de desarrollo y la build | El mismo resultado que con Webpack, con bastante menos configuración que mantener. Basta porque la app es una SPA sin SSR |
 | React Router, en modo declarativo | Las rutas, con URLs limpias | Sin sus loaders: los datos llegan con custom hooks y lo que se carga lo sabe un contexto, que es lo que valora la guía de la prueba. Con los loaders apenas quedaría motivo para ninguno de los dos. A cambio, descartar la respuesta de una vista que el usuario ya ha dejado es cosa nuestra, y está en un solo sitio, `useCachedRequest` |
 | [Valibot](https://valibot.dev/) | Validar lo que llega de Apple y lo que se lee de la caché | Por tamaño: con un uso como el de la app, 1,5 KB comprimidos frente a los 95 de Zod con su importación habitual |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | Limpiar el HTML de las descripciones | Ver [Seguridad](#seguridad) |
@@ -241,7 +241,7 @@ Además:
 - **Memorizar componentes por sistema**: no hay ningún repintado lento que lo pida. El único de más que se ha visto, el del listado cada vez que aparece el indicador, se evita separando dos contextos, sin memorizar nada.
 - **Trocear el JavaScript por rutas**: el enunciado pide los assets concatenados en producción, y con 100 KB en total se ganaría poco.
 - **Un service worker**: los datos ya están en `localStorage` y los archivos en la caché HTTP. Añadiría su ciclo de vida y sus actualizaciones, sin una mejora que se note.
-- **SSR**: ver [Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado).
+- **SSR**: los datos se guardan un día en el navegador, y el servidor no ve esa caché. Habría que mantener otra en él, o volver a pedir a Apple lo que el cliente ya tiene.
 
 ## Tests
 
@@ -331,8 +331,6 @@ El objetivo es WCAG 2.2 AA.
 - **Todo se usa con teclado y con el foco visible**, y un test de navegador lo recorre en cada vista.
 - **Si el usuario ha pedido menos movimiento**, ni el skeleton ni el indicador se animan.
 
-Los colores del diseño que no llegan a AA y la falta de transcripciones están en [Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado).
-
 ## Seguridad
 
 La app muestra HTML de terceros, el de las descripciones de los episodios, así que tiene dos barreras:
@@ -343,20 +341,6 @@ La app muestra HTML de terceros, el de las descripciones de los episodios, así 
 Con la CSP van otras cuatro cabeceras. El navegador no adivina el tipo de un archivo (`X-Content-Type-Options`), y ni los enlaces ni las imágenes de terceros saben desde qué página llega el usuario (`Referrer-Policy`). Una ventana que abra la app no tiene acceso a ella (`Cross-Origin-Opener-Policy`), y la cámara, el micrófono y la ubicación quedan denegados, porque la app no los usa (`Permissions-Policy`). HSTS no hace falta, porque ya la envía Vercel.
 
 Las cabeceras, la regla de las rutas y la caché de los archivos se definen una sola vez, en [vercel.json](vercel.json), y el servidor local de producción también las lee de ahí ([vite.config.ts](vite.config.ts)). Así los tests de navegador comprueban lo mismo que se despliega, y el que exige la consola limpia detecta lo que la CSP bloquee de más. En desarrollo no se aplican, porque Vite necesita inyectar código para recargar los cambios.
-
-## Decisiones que se apartan de lo esperado
-
-| Decisión | Por qué |
-|---|---|
-| **Sin SSR**, aunque la guía lo valora como mejora | Los datos se guardan un día en el navegador y la navegación es en cliente. El servidor no ve esa caché: con SSR habría que mantener otra en él o volver a pedir a Apple lo que el cliente ya tiene. Se comparó con Next y SSR, que da el HTML ya relleno en la primera carga a cambio de esas dos cachés y de un servidor en producción. Sin SSR basta un servidor de archivos estáticos con una regla que devuelve la página principal en cualquier ruta, para que las URLs limpias se abran directamente. A cambio, la primera carga muestra la página vacía hasta que se ejecuta el JavaScript, y en móvil sale penalizada. |
-| **Sin el proxy `allorigins.win`** que ofrece el enunciado | Apple admite CORS. El 16 de diciembre de 2026 lo admitían el listado y las 60 peticiones de detalle que se probaron, mientras que el proxy falló en 4 de 5 intentos, tras unos 20 segundos cada uno. Tampoco se usa como reserva: si Apple falla, la app lo dice. |
-| **Colores algo más oscuros que en el diseño** | Los del diseño parecen los de Bootstrap 3, y el azul de los enlaces sobre las filas grises (4,33:1) y el gris de los autores (4,48:1) no llegan al contraste mínimo de AA, 4,5:1. Se oscurecen lo justo para pasarlo, igual que el borde del buscador, que como control necesita 3:1. Están en [global.css](src/ui/global.css), cada uno con su porqué. |
-| **Los audios no tienen transcripción**, aunque WCAG la pida | Apple no la da. Es la única excepción a AA, y el linter, que exige subtítulos a todo `<audio>`, la deja pasar solo en el reproductor. |
-| **La vista de un episodio muestra su título**, no el del podcast | El enunciado dice «el título del podcast», pero su diseño muestra el del episodio, y se sigue el diseño. |
-| **Todas las tarjetas del listado miden lo mismo** | En el diseño, las de título largo son algo más altas. Con dos líneas para el título y una para el autor, y puntos suspensivos si no caben, la cuadrícula queda alineada y cada imagen tiene su hueco antes de llegar. |
-| **La app se adapta a móvil**, aunque el enunciado solo pide Chrome de escritorio | La guía valora el diseño responsive. En móvil, la barra lateral pasa encima de los episodios y su descripción se recorta a cuatro líneas. |
-| **Una frase cuando algo falla**, además del error en la consola | El enunciado no pide gestionar los errores de cara al usuario, pero sin ella la vista se quedaría en blanco. El error se sigue registrando en la consola con su mensaje y su traza. |
-| **Un aviso en la consola si no se puede guardar en la caché** | La consola queda limpia salvo por los errores, pero este caso conviene conocerlo si la app tuviera usuarios reales: cuántas veces pasa y por qué. Sale una sola vez por carga de página, para no llenar la consola de quien no puede hacer nada con él ([Observabilidad](#observabilidad)). |
 
 ## Cómo evolucionaría
 
