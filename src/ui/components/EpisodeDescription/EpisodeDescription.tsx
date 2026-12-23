@@ -27,18 +27,6 @@ const allowedTags = [
 // Inline styles are left out: they could break the contrast.
 const allowedAttributes = ['href', 'src', 'alt'];
 
-DOMPurify.addHook('afterSanitizeAttributes', (element) => {
-  // The app never leaves its document, and the other tab cannot reach it through window.opener.
-  if (element.tagName === 'A') {
-    element.setAttribute('target', '_blank');
-    element.setAttribute('rel', 'noopener');
-  }
-  // Without an alternative text, a screen reader would read the name of the file.
-  if (element.tagName === 'IMG' && !element.hasAttribute('alt')) {
-    element.setAttribute('alt', '');
-  }
-});
-
 /** The description of an episode, which may come in HTML from a third party. */
 export function EpisodeDescription({ description }: EpisodeDescriptionProps) {
   const clean = DOMPurify.sanitize(description, {
@@ -51,6 +39,18 @@ export function EpisodeDescription({ description }: EpisodeDescriptionProps) {
   if (!clean?.childElementCount) {
     return <p className={styles.text}>{clean?.textContent}</p>;
   }
+
+  // Set on the clean copy, and not in a hook, which DOMPurify would apply to any other sanitize.
+  // The app never leaves its document, and the other tab cannot reach it through window.opener.
+  for (const link of clean.querySelectorAll('a')) {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  // Without an alternative text, a screen reader would read the name of the file.
+  for (const image of clean.querySelectorAll('img:not([alt])')) {
+    image.setAttribute('alt', '');
+  }
+
   return (
     <div
       className={styles.html}
