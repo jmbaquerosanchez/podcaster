@@ -191,6 +191,49 @@ test.describe('content security policy', () => {
   });
 });
 
+test.describe('the headers that complement the content security policy', () => {
+  // The browser does not guess the type of a file, does not tell other sites where the user comes
+  // from, keeps apart the windows that open the app and denies the features that the app does not use.
+  const headers = {
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    'cross-origin-opener-policy': 'same-origin',
+    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  };
+
+  for (const path of ['/', '/podcast/1', '/favicon.svg']) {
+    test(`${path} carries them`, async ({ request }) => {
+      const response = await request.get(path);
+
+      expect(response.headers()).toMatchObject(headers);
+    });
+  }
+
+  test('an image from another site does not learn where the user comes from', async ({
+    page,
+    network,
+  }) => {
+    const url = 'https://example.com/image.svg';
+    network.use(
+      http.get(url, () =>
+        HttpResponse.text('<svg xmlns="http://www.w3.org/2000/svg"/>', {
+          headers: { 'Content-Type': 'image/svg+xml' },
+        }),
+      ),
+    );
+    await page.goto('/');
+
+    const [request] = await Promise.all([
+      page.waitForRequest(url),
+      page.evaluate((url) => {
+        new Image().src = url;
+      }, url),
+    ]);
+
+    expect(await request.headerValue('referer')).toBeNull();
+  });
+});
+
 test('a missing asset is an error, not the main page', async ({ request }) => {
   const response = await request.get('/assets/missing.js');
 
