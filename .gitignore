@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 .lighthouseci/
 lighthouse-report/
+
+# The environment variables of this machine
+.env*.local
