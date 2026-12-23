@@ -36,13 +36,13 @@ Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.en
 | Tipos | `npm run typecheck` |
 | Formato (solo chequeo) | `npm run format:check` |
 | Formato (corrige los archivos) | `npm run format` |
-| Tamaño del JavaScript (limite en .size-limit.js), después de `npm run build` | `npm run size` |
+| Tamaño del JavaScript (límite en .size-limit.js), después de `npm run build` | `npm run size` |
 | Rendimiento, accesibilidad, buenas prácticas y SEO, con Lighthouse | `npm run lighthouse` |
 
 - Los tests en el navegador y Lighthouse necesitan Chrome, que se instala una vez con `npx playwright install chromium`. Los dos comandos construyen la app y la sirven en modo producción, así que no hay que arrancarla antes. Ninguno de los dos llama a Apple: usan las mismas respuestas fijas que los demás tests, las de [src/test/apple](src/test/apple/).
 - Lighthouse mide cada vista tres veces en escritorio y otras tres en móvil, y se queda con la mediana de cada nota. Falla si en escritorio el rendimiento baja de 95 o alguna de las otras notas baja de 100. El informe completo queda en `lighthouse-report/`. En CI, las notas salen en el resumen del job, y el informe se descarga desde ahí.
 - Para pasar un solo archivo: `npm test -- src/ui/App.test.tsx` o `npm run test:e2e -- e2e/app.spec.ts`.
-- Al hacer commit, ESLint, Stylelint y Prettier corrigen los archivos que van en él. Si queda un aviso, o si el mensaje no sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), el commit se rechaza. Los hooks se activan solos con `npm ci`. No hay ninguno para el push porque los tipos y los tests ya los comprueba CI y eso lo haria mucho mas lento sin aportar nada.
+- Al hacer commit, ESLint, Stylelint y Prettier corrigen los archivos que van en él. Si queda un aviso, o si el mensaje no sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), el commit se rechaza. Los hooks se activan solos con `npm ci`. No hay ninguno para el push porque los tipos y los tests ya los comprueba CI y eso lo haría mucho más lento sin aportar nada.
 - CI ejecuta todo lo de la tabla en cada PR ([ci.yml](.github/workflows/ci.yml)). También comprueba que su título siga el formato de los commits, porque es lo que acaba en `main`.
 
 ## Criterios de evaluación
