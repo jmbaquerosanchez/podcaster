@@ -244,22 +244,22 @@ Además:
 
 ## Tests
 
-Un buen test comprueba lo que se observa desde fuera, no cómo está hecho: un refactor que no cambia el comportamiento no rompe ninguno. Cada comportamiento se prueba en la más barata de las tres costuras que pueda observarlo:
+Un buen test comprueba lo que se observa desde fuera, no cómo está hecho: un refactor que no cambia el comportamiento no rompe ninguno. Cada comportamiento se prueba en el más barato de los tres niveles que pueda observarlo:
 
-| Costura | Herramientas | Qué se prueba ahí | Dónde |
+| Nivel | Herramientas | Qué se prueba ahí | Dónde |
 |---|---|---|---|
 | Módulo | Vitest y MSW | La lógica sin React: convertir y validar los datos de Apple, la caché con el reloj controlado, el filtro y los formatos | `src/**/*.test.ts`, junto a su módulo |
 | Vista | Vitest, Testing Library y MSW | Lo que el usuario ve y hace en una ruta, montada con su router y sus contextos en un navegador simulado. Los componentes y los hooks se prueban a través de ella | `src/**/*.test.tsx`, junto a su vista |
 | Navegador | Playwright en Chrome, con axe | Lo que solo se ve en un navegador de verdad y con la build de producción: que navegar no recarga, que cada URL se abre directamente, la consola limpia con la CSP, el audio, el teclado, los saltos de layout y WCAG 2.2 AA | `e2e/*.spec.ts` |
 
-- **Ningún test sale a la red.** Las respuestas fijas de Apple, en [src/test/apple](src/test/apple/), son copias de las reales, y las usan las tres costuras y Lighthouse. Incluyen los casos raros: un episodio sin duración, una descripción con HTML, un podcast fuera del listado y uno con más de 20 episodios.
+- **Ningún test sale a la red.** Las respuestas fijas de Apple, en [src/test/apple](src/test/apple/), son copias de las reales, y las usan los tres niveles y Lighthouse. Incluyen los casos raros: un episodio sin duración, una descripción con HTML, un podcast fuera del listado y uno con más de 20 episodios.
 - **Un test falla si hace una petición sin respuesta fija o si algo escribe en la consola**, aunque nadie lo compruebe a propósito ([src/test/setup.ts](src/test/setup.ts) y [e2e/fixtures.ts](e2e/fixtures.ts)). Se mira al acabar cada test, porque la app captura los errores de sus peticiones y uno lanzado dentro no se notaría. El test que provoca un error o un aviso a propósito lo espera y comprueba qué dice.
 - **Los tests de navegador se pasan en dos tamaños**, escritorio y 320 píxeles de ancho, que es lo más estrecho que admite la app.
 - **Toda vista tiene su test**: [views.test.ts](src/ui/views/views.test.ts) falla si se añade una sin él.
 - **Los nombres dicen lo que se observa**, y los elementos se buscan por su rol y su nombre accesible, como los encontraría quien usa un lector de pantalla.
 - **size-limit y Lighthouse no sustituyen a ningún test.** axe va en Playwright y no solo en Lighthouse porque Lighthouse audita la página recién cargada, y no estados como el filtro sin resultados.
 
-### Un ejemplo de cada costura
+### Un ejemplo de cada nivel
 
 **Módulo.** El filtro es una función pura de `domain`, y sus casos se prueban sin montar la vista ([filterPodcasts.test.ts](src/domain/filterPodcasts.test.ts)):
 
