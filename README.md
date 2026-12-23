@@ -195,7 +195,7 @@ La vista «Not found» también se reutiliza: las de un podcast y de un episodio
 
 El enunciado pide que el listado y cada detalle no se vuelvan a pedir a Apple hasta pasado un día. Esta es la estrategia:
 
-- **Qué se guarda**: el listado y cada detalle, en `localStorage`, cada uno en su entrada y con la fecha en que se pidió. Se guardan ya convertidos a los tipos de `domain`, no la respuesta de Apple, y así el listado ocupa la tercera parte: unos 63.000 caracteres en vez de 191.000.
+- **Qué se guarda**: el listado y cada detalle, en `localStorage`, cada uno en su entrada y con la fecha en que se pidió. Se guardan ya convertidos a los tipos de `domain`, no la respuesta de Apple, y así el listado ocupa la tercera parte.
 - **Cuándo caduca**: a las 24 horas de la petición. Se comprueba al entrar en la vista, no mientras está abierta, para que el listado no cambie mientras alguien lo lee.
 - **Por qué `localStorage`**: se lee de forma síncrona, así que los datos ya están en el primer pintado y la vista no pasa por «cargando». IndexedDB es asíncrona, `sessionStorage` se pierde al cerrar la pestaña y un service worker sería mucho más código para lo mismo.
 - **Si algo sale mal**: lo que se lee de la caché también se valida, porque puede estar dañado o ser de una versión anterior de la app. Cada entrada lleva la versión de su formato, y la que no vale se trata como si no existiera. Si no hay espacio, se borran las entradas propias que ya no sirven y se reintenta. Si sigue sin caber, la app funciona igual, solo que pide más veces, y lo avisa en la consola una vez ([Observabilidad](#observabilidad)). Si una entrada ha caducado y Apple falla, se ve el error: unos datos viejos sin avisar parecerían los de hoy.
@@ -203,7 +203,7 @@ El enunciado pide que el listado y cada detalle no se vuelvan a pedir a Apple ha
 
 Qué mejora:
 
-- **Volver a una vista no pide nada a Apple** y la muestra en el primer pintado, sin skeleton ni indicador de espera. Se ahorra la respuesta de Apple al listado, que tarda unos 340 ms con buena conexión.
+- **Volver a una vista no pide nada a Apple** y la muestra en el primer pintado, sin skeleton ni indicador de espera. Se ahorra la respuesta de Apple al listado.
 - **Al pasar de un podcast a uno de sus episodios tampoco se pide nada**, porque el episodio está en el detalle que ya se guardó.
 - **Recargar la página o volver otro día antes de 24 horas** da el mismo resultado: [e2e/mainView.spec.ts](e2e/mainView.spec.ts) recarga y comprueba que no sale ninguna petición.
 - **Apple recibe menos peticiones**: una por recurso y por navegador al día. Importa porque la app no tiene servidor propio y cada navegador pide a Apple por su cuenta.
@@ -233,7 +233,6 @@ Además:
 
 - **El audio no se descarga hasta que se pulsa play.** Sin pedirlo, Chrome lo pediría al abrir la vista para leer su duración. A cambio, el reproductor no dice la duración hasta entonces.
 - **Nada de lo que ya se ve se mueve mientras carga la página**, y un test lo mide en cada vista, con las respuestas y las imágenes retrasadas a propósito. Cada vista aparece entera cuando tiene todos sus datos, y mientras tanto la principal muestra un skeleton de 100 tarjetas, que da a la página su altura final desde el principio. Las imágenes, el reproductor y el indicador tienen su hueco reservado, las fuentes son las del sistema, que no cambian de tamaño al cargar, y el hueco de la barra de desplazamiento se reserva siempre.
-- **El reproductor no se ve hasta que Chrome ha colocado sus controles.** Chrome los pinta antes de conocer su ancho y los recoloca un instante después, y eso es un salto de layout. Un retardo fijo no bastaba con la CPU más lenta, así que la app mide el reproductor y espera una tarea más, que va detrás de la de Chrome.
 
 ### Qué se ha dejado fuera a propósito
 
@@ -241,7 +240,7 @@ Además:
 - **Memorizar componentes por sistema**: no hay ningún repintado lento que lo pida. El único de más que se ha visto, el del listado cada vez que aparece el indicador, se evita separando dos contextos, sin memorizar nada.
 - **Trocear el JavaScript por rutas**: el enunciado pide los assets concatenados en producción, y con 100 KB en total se ganaría poco.
 - **Un service worker**: los datos ya están en `localStorage` y los archivos en la caché HTTP. Añadiría su ciclo de vida y sus actualizaciones, sin una mejora que se note.
-- **SSR**: los datos se guardan un día en el navegador, y el servidor no ve esa caché. Habría que mantener otra en él, o volver a pedir a Apple lo que el cliente ya tiene.
+- **SSR**: el enunciado pide guardar los datos un día en el navegador, y el servidor no ve esa caché. Habría que mantener otra en él, o volver a pedir a Apple lo que el cliente ya tiene, y en los dos casos lo que pinta el servidor podría no coincidir con lo guardado en el navegador. Además, con SSR ese almacenamiento perdería casi todo su sentido, así que SSR no encaja con lo que pide la prueba.
 
 ## Tests
 
@@ -349,7 +348,7 @@ Lo que hay está pensado para tres vistas de solo lectura y una persona. Estos s
 | Cambio | Señal | Qué supondría |
 |---|---|---|
 | **SSR**, con el modo framework de React Router o con Next | Que la primera carga en móvil pese de verdad: visitas reales con un LCP por encima de 2,5 s, o páginas de podcasts que tengan que salir en los buscadores y en la vista previa de un enlace compartido | Cachear en el servidor o en la CDN durante un día, además de en el navegador. Es el coste que hoy no compensa |
-| **Una caché compartida delante de Apple** | Más tráfico: hoy cada navegador pide a Apple por su cuenta, y la caché solo ahorra las peticiones del mismo navegador. Si Apple empezara a limitar las peticiones, sería lo primero en notarse | Una función en Vercel que pida a Apple y deje la respuesta un día en la CDN: una petición al día por recurso para todos los usuarios |
+| **Una caché compartida delante de Apple** | Hoy cada navegador pide a Apple por su cuenta, y la caché solo ahorra las peticiones del mismo navegador. Si sufrieramos limitaciones de uso por parte de apple por demasiadas peticiones, sería señal para implementarla | Una función en Vercel que pida a Apple y deje la respuesta un día en la CDN: una petición al día por recurso para todos los usuarios |
 | **Una librería de datos**, como TanStack Query | Que haya escrituras, recursos que se invaliden entre sí, o que `useCachedRequest` empiece a acumular opciones: reintentos, refresco en segundo plano, juntar peticiones iguales | Sustituir `cache/` por la librería, con su persistencia en `localStorage`. Las vistas no cambiarían, porque solo ven los hooks de cada recurso |
 | **Carpetas por funcionalidad** | Un equipo más grande, con varias personas que tocan a la vez la misma capa por funcionalidades distintas, o cambios que cruzan las tres capas cada vez | Una carpeta por funcionalidad, con sus capas dentro, y lo común aparte. Las reglas de capas del linter seguirían valiendo dentro de cada una, y otra impediría importar lo interno de otra funcionalidad |
 | **Registrar los errores fuera de la consola** | Usuarios reales: hoy un error o un aviso solo lo ve quien tiene la consola abierta | Conectar un servicio de errores en [report.ts](src/observability/report.ts), por donde ya pasa todo lo que se registra. El resto de la app no cambiaría |
