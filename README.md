@@ -5,7 +5,7 @@ Aplicación web para explorar los 100 podcasts musicales más populares de Apple
 - **La app desplegada**: <https://podcaster-tau.vercel.app>, para probarla sin instalar nada.
 - **Las convenciones de código**: [docs/conventions.md](docs/conventions.md).
 
-Este README está pensado para quien evalúa la prueba. La tabla de [criterios de evaluación](#criterios-de-evaluación) lleva al sitio donde se cumple cada uno, y el resto explica por qué se ha hecho así.
+Este README está pensado para quien evalúa la prueba: explica cómo está hecha la app y por qué.
 
 ## Ejecutar la app
 
@@ -44,61 +44,6 @@ Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.en
 - Para pasar un solo archivo: `npm test -- src/ui/App.test.tsx` o `npm run test:e2e -- e2e/app.spec.ts`.
 - Al hacer commit, ESLint, Stylelint y Prettier corrigen los archivos que van en él. Si queda un aviso, o si el mensaje no sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), el commit se rechaza. Los hooks se activan solos con `npm ci`. No hay ninguno para el push porque los tipos y los tests ya los comprueba CI y eso lo haría mucho más lento sin aportar nada.
 - CI ejecuta todo lo de la tabla en cada PR ([ci.yml](.github/workflows/ci.yml)). También comprueba que su título siga el formato de los commits, porque es lo que acaba en `main`.
-
-## Criterios de evaluación
-
-| # | Criterio | Dónde se cumple |
-|---|---|---|
-| 1 | Un README que explique las tecnologías, la arquitectura, los patrones y los tests, y el porqué de las decisiones | Este README: [Tecnologías](#tecnologías), [Arquitectura](#arquitectura), [Tests](#tests) y el porqué de cada decisión en su sección. |
-| 2 | Código claro, con principios SOLID | Cada capa, módulo y componente tiene una sola responsabilidad ([Arquitectura](#arquitectura), [Componentes](#componentes)). [`useCachedRequest`](src/data/cache/useCachedRequest.ts) sirve a los dos recursos sin conocer ninguno, porque recibe cómo leer de la caché y cómo pedir a Apple. Las vistas dependen del resultado que les da un hook, no de `fetch` ni de `localStorage`. Las convenciones están en [docs/conventions.md](docs/conventions.md). |
-| 3 | Un linter sin avisos y un formatter | ESLint para el código ([eslint.config.js](eslint.config.js)) y Stylelint para el CSS ([stylelint.config.js](stylelint.config.js)), que fallan con un solo aviso, y Prettier ([prettier.config.js](prettier.config.js)). Pasan en cada commit y en CI: [Comprobar el código](#comprobar-el-código). |
-| 4 | Capas con una sola responsabilidad, y por qué esa arquitectura | [Arquitectura](#arquitectura). El linter impide saltarse las capas. |
-| 5 | Consola limpia | Cada test falla si algo escribe en la consola, tanto en Vitest ([src/test/setup.ts](src/test/setup.ts)) como en Chrome con la CSP puesta ([e2e/fixtures.ts](e2e/fixtures.ts)). Un error de verdad sí se registra, con su mensaje y su traza, y todo pasa por un solo sitio: [Observabilidad](#observabilidad). |
-| 6 | Diseño responsive, con CSS escrito desde cero | Un CSS Module por componente, sin frameworks ni preprocesadores, y variables para colores, espaciados y tipografía ([global.css](src/ui/global.css)), que Stylelint obliga a usar. Los tests de navegador pasan en escritorio y a 320 píxeles de ancho, y [e2e/mainView.spec.ts](e2e/mainView.spec.ts) comprueba las tarjetas por fila de 320 a 2560 píxeles. |
-| 7 | Herramientas de GitHub y nomenclatura estándar de commits y ramas | [Cómo se ha construido](#cómo-se-ha-construido): issues, una rama y un PR por issue, Conventional Commits, CI y releases. |
-| 8 | Los tests pasan | [Tests](#tests). CI los pasa en cada PR ([ci.yml](.github/workflows/ci.yml)). |
-| 9 | Solución modular, basada en componentes, y por qué se dividen así | [Componentes](#componentes). |
-| 10 | Webpack o similar | Vite ([vite.config.ts](vite.config.ts)). Por qué Vite y no Webpack: [Tecnologías](#tecnologías). |
-| 11 | Custom hooks | Uno por recurso en [src/data](src/data/) (`useTopPodcasts`, `usePodcastDetail` y `useEpisode`), sobre [`useCachedRequest`](src/data/cache/useCachedRequest.ts), y los de los contextos de [src/ui/contexts](src/ui/contexts/). Por qué hooks y no los loaders del router: [Tecnologías](#tecnologías). |
-| 12 | TypeScript con tipado completo | `strict` y comprobaciones más exigentes, como `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes` ([tsconfig.base.json](tsconfig.base.json)), y las reglas `strictTypeChecked` de typescript-eslint, que no admiten `any` ni `@ts-ignore`. Lo que llega de Apple se valida con Valibot, que da sus tipos: [Datos de Apple](#datos-de-apple). |
-| 13 | Componentes desde cero | Todos están en [src/ui/components](src/ui/components/). Las únicas dependencias de la app son React, React Router, Valibot y DOMPurify ([package.json](package.json)). |
-| 14 | Caché para ganar eficiencia, con su estrategia y lo que mejora | [Caché](#caché). |
-| 15 | Diseño fiel al propuesto | Las tres vistas siguen el diseño en escritorio. Dónde se aparta y por qué: [Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado). |
-| 16 | Modo desarrollo sin minimizar y modo producción concatenado y minimizado | [Ejecutar la app](#ejecutar-la-app). Un test comprueba que producción sirve un solo archivo de JavaScript, minimizado ([e2e/app.spec.ts](e2e/app.spec.ts)). |
-| 17 | Todos los requisitos de funcionalidad del enunciado | Sí. Cada uno, con el test que lo prueba: [Requisitos del enunciado](#requisitos-del-enunciado). |
-| 18 | Sin librerías de componentes, con componentes propios y estado con Context API | Ninguna librería de componentes ni de estado ([package.json](package.json)). El estado compartido va en tres contextos: [Estado compartido](#estado-compartido). |
-| 19 | Mejoras: despliegue, SSR y variables CSS | **Despliegue**: sí, en <https://podcaster-tau.vercel.app>. **SSR**: no, a propósito: los datos viven en la caché del navegador, que el servidor no ve ([Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado)). **Variables CSS**: sí, en [global.css](src/ui/global.css). |
-| 20 | Que se pueda probar y cumpla el enunciado, sin que lo añadido cambie lo principal | La app desplegada se prueba sin instalar nada. Lo añadido (móvil, accesibilidad, skeleton, frase de error) no cambia ningún requisito: [Requisitos del enunciado](#requisitos-del-enunciado) y [Decisiones que se apartan de lo esperado](#decisiones-que-se-apartan-de-lo-esperado). |
-
-## Requisitos del enunciado
-
-Cada requisito, con el test que lo prueba. Los nombres de los tests están en inglés, como el código, para buscarlos en su archivo.
-
-| Requisito | Test |
-|---|---|
-| **General** | |
-| La navegación ocurre en cliente, sin recargar el documento | [e2e/mainView.spec.ts](e2e/mainView.spec.ts): «a card opens its podcast without reloading the document» |
-| URLs limpias, sin `#`, que se abren directamente | [e2e/app.spec.ts](e2e/app.spec.ts): «opens directly by its URL, without violations of WCAG 2.2 AA», en cada vista |
-| Producción sirve los assets concatenados y minimizados | [e2e/app.spec.ts](e2e/app.spec.ts): «production serves a single JavaScript file, minified» |
-| Un error se muestra en la consola con su mensaje y su traza | [MainView.test.tsx](src/ui/views/MainView/MainView.test.tsx): «if Apple fails, shows a sentence and logs the message and the trace», y su igual en las otras dos vistas |
-| **Vista principal** | |
-| Los 100 podcasts más populares según Apple | [MainView.test.tsx](src/ui/views/MainView/MainView.test.tsx): «shows the 100 podcasts» |
-| El listado se guarda en el cliente y se vuelve a pedir pasado un día | [MainView.test.tsx](src/ui/views/MainView/MainView.test.tsx): «coming back after 24 hours › asks Apple again and shows the new podcasts» |
-| El filtro busca en el título y en el autor | [filterPodcasts.test.ts](src/domain/filterPodcasts.test.ts): «finds a podcast by part of a title» y «finds a podcast by part of an author» |
-| El filtro reacciona con cada pulsación | [MainView.test.tsx](src/ui/views/MainView/MainView.test.tsx): «filtering › the list and the counter change with each keystroke» |
-| Un podcast lleva a su detalle | [MainView.test.tsx](src/ui/views/MainView/MainView.test.tsx): «a card leads to its podcast» |
-| **Detalle de un podcast** | |
-| Una barra lateral con la imagen, el título, el autor y la descripción | [PodcastView.test.tsx](src/ui/views/PodcastView/PodcastView.test.tsx): «sidebar › shows the image, the title, the author and the description of the podcast» |
-| El número de episodios, y cada uno con su título, su fecha y su duración | [PodcastView.test.tsx](src/ui/views/PodcastView/PodcastView.test.tsx): «episodes › says how many there are in total, and that the table only has the latest» y «each one has its title, its date and its duration» |
-| El detalle se guarda en el cliente y se vuelve a pedir pasado un día | [podcastDetail.test.ts](src/data/apple/podcastDetail.test.ts): «cache › saves the detail for 24 hours, counted from the request and not from the response» |
-| El título de un episodio lleva a su detalle | [PodcastView.test.tsx](src/ui/views/PodcastView/PodcastView.test.tsx): «episodes › the title of each one leads to it» |
-| **Detalle de un episodio** | |
-| La misma barra lateral, con la imagen, el título y el autor enlazados al podcast | [EpisodeView.test.tsx](src/ui/views/EpisodeView/EpisodeView.test.tsx): «sidebar › the image, the title and the author lead to the podcast» |
-| El título, la descripción y un reproductor nativo de HTML5 | [EpisodeView.test.tsx](src/ui/views/EpisodeView/EpisodeView.test.tsx): «the episode › shows its title, its description with its line breaks, and a native player», y en Chrome, [e2e/episodeView.spec.ts](e2e/episodeView.spec.ts): «the keyboard reaches the player, shows the focus and plays the episode…» |
-| El HTML de la descripción se muestra interpretado | [EpisodeView.test.tsx](src/ui/views/EpisodeView/EpisodeView.test.tsx): «the description › in HTML, shows its links, bold, italics, paragraphs and lists» |
-| **Cabecera** | |
-| El título de la app lleva a la vista principal | [App.test.tsx](src/ui/App.test.tsx): «header › its title links to the main view» |
-| Un indicador arriba a la derecha mientras dura cada navegación en cliente | [e2e/navigation.spec.ts](e2e/navigation.spec.ts): «navigation indicator › is shown in each navigation, also when going back and forward» y «is in the top right corner, and nothing moves when it goes away» |
 
 ## Tecnologías
 
