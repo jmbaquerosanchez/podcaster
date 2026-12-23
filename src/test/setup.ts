@@ -51,11 +51,15 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // Resetear los handlers de MSW temporales incluidos por los tests
   server.resetHandlers();
 
   const requests = unansweredRequests.splice(0);
   const messages = consoleMessages.splice(0);
+
+  //Guarda de red
   expect(requests, 'requests without a fixed response').toEqual([]);
+  //Guarda de consola
   expect(messages, 'messages in the console').toEqual([]);
 });
 

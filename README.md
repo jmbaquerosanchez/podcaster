@@ -32,17 +32,17 @@ Los datos se piden a `https://itunes.apple.com`, la dirección que está en [.en
 |---|---|
 | Tests de módulo y de vista | `npm test` |
 | Tests en el navegador | `npm run test:e2e` |
-| Linters, que fallan con un solo aviso: ESLint para el código y Stylelint para el CSS | `npm run lint` |
+| Linters (fallan con un solo aviso): ESLint para el código y Stylelint para el CSS | `npm run lint` |
 | Tipos | `npm run typecheck` |
-| Formato (`npm run format` lo corrige) | `npm run format:check` |
-| Tamaño del JavaScript, después de `npm run build` | `npm run size` |
+| Formato (solo chequeo) | `npm run format:check` |
+| Formato (corrige los archivos) | `npm run format` |
+| Tamaño del JavaScript (limite en .size-limit.js), después de `npm run build` | `npm run size` |
 | Rendimiento, accesibilidad, buenas prácticas y SEO, con Lighthouse | `npm run lighthouse` |
 
 - Los tests en el navegador y Lighthouse necesitan Chrome, que se instala una vez con `npx playwright install chromium`. Los dos comandos construyen la app y la sirven en modo producción, así que no hay que arrancarla antes. Ninguno de los dos llama a Apple: usan las mismas respuestas fijas que los demás tests, las de [src/test/apple](src/test/apple/).
-- En su salida salen con ✘ unos pocos tests que cuentan como pasados: son los que tienen que fallar, porque comprueban que las guardas de red y de consola funcionan.
 - Lighthouse mide cada vista tres veces en escritorio y otras tres en móvil, y se queda con la mediana de cada nota. Falla si en escritorio el rendimiento baja de 95 o alguna de las otras notas baja de 100. El informe completo queda en `lighthouse-report/`. En CI, las notas salen en el resumen del job, y el informe se descarga desde ahí.
 - Para pasar un solo archivo: `npm test -- src/ui/App.test.tsx` o `npm run test:e2e -- e2e/app.spec.ts`.
-- Al hacer commit, ESLint, Stylelint y Prettier corrigen los archivos que van en él. Si queda un aviso, o si el mensaje no sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), el commit se rechaza. Los hooks se activan solos con `npm ci`, y no hay ninguno antes del push porque los tipos y los tests ya los comprueba CI.
+- Al hacer commit, ESLint, Stylelint y Prettier corrigen los archivos que van en él. Si queda un aviso, o si el mensaje no sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), el commit se rechaza. Los hooks se activan solos con `npm ci`. No hay ninguno para el push porque los tipos y los tests ya los comprueba CI y eso lo haria mucho mas lento sin aportar nada.
 - CI ejecuta todo lo de la tabla en cada PR ([ci.yml](.github/workflows/ci.yml)). También comprueba que su título siga el formato de los commits, porque es lo que acaba en `main`.
 
 ## Criterios de evaluación
@@ -377,7 +377,7 @@ test('a card opens its podcast without reloading the document', async ({
 
 ## Accesibilidad
 
-El objetivo es WCAG 2.2 AA, y si choca con el diseño, gana AA.
+El objetivo es WCAG 2.2 AA.
 
 - **axe recorre cada vista y cada estado** (filtro sin resultados, error y no encontrado), en Chrome, en escritorio y a 320 píxeles. Una sola infracción de nivel A o AA hace fallar CI. Va en los tests de navegador porque el simulado no calcula colores, y no vería los fallos de contraste.
 - **Cada vista tiene un encabezado que le da nombre.** Al cambiar de vista recibe el foco y pasa a ser el título de la página, para que quien usa un lector de pantalla sepa dónde está. Si la vista tiene que cargar, ocurre cuando llegan sus datos. Al abrir la app, el foco no se mueve.
