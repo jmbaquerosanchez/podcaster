@@ -353,3 +353,17 @@ Lo que hay está pensado para tres vistas de solo lectura y una persona. Estos s
 | **Una librería de datos**, como TanStack Query | Que haya escrituras, recursos que se invaliden entre sí, o que `useCachedRequest` empiece a acumular opciones: reintentos, refresco en segundo plano, juntar peticiones iguales | Sustituir `cache/` por la librería, con su persistencia en `localStorage`. Las vistas no cambiarían, porque solo ven los hooks de cada recurso |
 | **Carpetas por funcionalidad** | Un equipo más grande, con varias personas que tocan a la vez la misma capa por funcionalidades distintas, o cambios que cruzan las tres capas cada vez | Una carpeta por funcionalidad, con sus capas dentro, y lo común aparte. Las reglas de capas del linter seguirían valiendo dentro de cada una, y otra impediría importar lo interno de otra funcionalidad |
 | **Registrar los errores fuera de la consola** | Usuarios reales: hoy un error o un aviso solo lo ve quien tiene la consola abierta | Conectar un servicio de errores en [report.ts](src/observability/report.ts), por donde ya pasa todo lo que se registra. El resto de la app no cambiaría |
+
+## Cómo se ha construido
+
+- **Una release por hito**, con su tag, para recorrer la evolución del proyecto: están en [Releases](https://github.com/jmbaquerosanchez/podcaster/releases).
+
+| Tag | Contenido |
+|---|---|
+| `v0.1.0` | La plantilla adaptada al proyecto |
+| `v0.2.0` | La pantalla principal, con el listado, el filtro y la caché |
+| `v0.3.0` | La pantalla del podcast, con sus episodios |
+| `v0.4.0` | La pantalla del episodio, con su reproductor |
+| `v1.0.0` | La entrega: Con el codigo refactorizado y la documentación actualizada |
+
+El historial completo: [issues](https://github.com/jmbaquerosanchez/podcaster/issues?q=is%3Aissue), [PRs](https://github.com/jmbaquerosanchez/podcaster/pulls?q=is%3Apr) y [commits de `main`](https://github.com/jmbaquerosanchez/podcaster/commits/main).
