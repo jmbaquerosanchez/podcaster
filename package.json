@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "size": "size-limit",
     "lighthouse": "vite build --config lighthouse/vite.config.ts && lhci autorun --config=lighthouse/mobile.js && lhci autorun --config=lighthouse/desktop.js",
-    "prepare": "husky || exit 0"
+    "prepare": "husky || exit 0",
+    "measure": "node lighthouse/measure.ts"
   },
   "lint-staged": {
     "*.{js,ts,tsx}": [
