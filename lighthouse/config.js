@@ -7,7 +7,7 @@ export const paths = [
   '/podcast/788236947/episode/1000806471007',
 ];
 
-const origin = 'http://localhost:4173';
+export const origin = 'http://localhost:4173';
 
 /**
  * @param {'desktop' | 'mobile'} profile

@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent, useRef } from 'react';
 import styles from './PodcastFilter.module.css';
 
 interface PodcastFilterProps {
@@ -12,6 +13,18 @@ export function PodcastFilter({
   onTextChange,
   count,
 }: PodcastFilterProps) {
+  const field = useRef<HTMLInputElement>(null);
+
+  // The page arrives with the field, so there may be something typed before React runs, and React
+  // does not find out on its own.
+  const applyWhatIsTyped = useEffectEvent(() => {
+    const typed = field.current?.value ?? '';
+    if (typed !== text) onTextChange(typed);
+  });
+  useEffect(() => {
+    applyWhatIsTyped();
+  }, []);
+
   return (
     <div className={styles.filter}>
       {/* Its role is "status": a screen reader announces it when it changes. */}
@@ -26,6 +39,7 @@ export function PodcastFilter({
         )}
       </output>
       <input
+        ref={field}
         type="search"
         aria-label="Filter podcasts"
         placeholder="Filter podcasts..."

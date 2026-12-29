@@ -2,14 +2,16 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   type ReactNode,
 } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigation } from 'react-router';
 
 /**
  * - `changing`: the view has just changed, whether it has its data or not.
- * - `waiting`: the view does not have its data yet, because they have to come from the API.
+ * - `waiting`: the data of the view have not arrived yet. If they come from the server, the previous
+ *   view is still on the screen. If they come from the API, the new one is, without them.
  */
 type NavigationStatus = 'idle' | 'changing' | 'waiting';
 
@@ -40,7 +42,9 @@ export function NavigationProvider({ children }: NavigationProviderProps) {
   // The router gives another object in each navigation, also when going back to the same place.
   const location = useLocation();
   const [settled, setSettled] = useState(location);
-  const [waiting, setWaiting] = useState(false);
+  const waitingForServer = useNavigation().state !== 'idle';
+  const [waitingForApi, setWaitingForApi] = useState(false);
+  const waiting = waitingForServer || waitingForApi;
   const changing = location !== settled;
 
   useEffect(() => {
@@ -53,7 +57,7 @@ export function NavigationProvider({ children }: NavigationProviderProps) {
   }, [location]);
 
   return (
-    <ReportWaitingContext value={setWaiting}>
+    <ReportWaitingContext value={setWaitingForApi}>
       <NavigationContext
         value={waiting ? 'waiting' : changing ? 'changing' : 'idle'}
       >
@@ -71,14 +75,16 @@ export function useNavigationStatus() {
   return status;
 }
 
-/** With it, a view says whether it is waiting for its data. If it closes, it no longer is. */
+/** With it, a view says whether it is waiting for the API. If it closes, it no longer is. */
 export function useReportWaiting(waiting: boolean) {
   const reportWaiting = useContext(ReportWaitingContext);
   if (!reportWaiting) {
     throw new Error('useReportWaiting needs a NavigationProvider above it');
   }
 
-  useEffect(() => {
+  // A layout effect, so that the wait for the server and this one are a single one: with a gap in
+  // between, a screen reader would announce the load twice.
+  useLayoutEffect(() => {
     if (!waiting) return;
     reportWaiting(true);
     return () => {

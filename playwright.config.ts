@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://localhost:4173';
 const isCI = Boolean(process.env.CI);
+
+// The server of the app runs inside the tests, and React looks here to choose its version. By
+// default Playwright says "test", and it would be the one for development.
+process.env.NODE_ENV = 'production';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -11,7 +14,6 @@ export default defineConfig({
   workers: isCI ? 1 : 2,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL,
     // The full Chrome, not the reduced build that Playwright uses without a window.
     channel: 'chromium',
     trace: 'retain-on-failure',
@@ -31,8 +33,4 @@ export default defineConfig({
       use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 } },
     },
   ],
-  webServer: {
-    command: 'npm run build && npm run preview -- --strictPort',
-    url: baseURL,
-  },
 });

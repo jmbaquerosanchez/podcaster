@@ -144,7 +144,14 @@ const views: View[] = [
 ];
 
 for (const view of views) {
-  const { name, heading, content, responses = [], logsError = false } = view;
+  const {
+    name,
+    heading,
+    content,
+    filter,
+    responses = [],
+    logsError = false,
+  } = view;
 
   test.describe(name, () => {
     test.use({ cleanConsole: !logsError });
@@ -176,6 +183,9 @@ for (const view of views) {
       expect(await horizontalOverflow(page)).toBe(0);
     });
 
+    // It loads the same as without the filter. What moves later is because of who types in it.
+    if (filter) return;
+
     test('nothing moves while it loads, with slow responses and images', async ({
       page,
       network,
@@ -199,21 +209,6 @@ for (const view of views) {
     });
   });
 }
-
-test('the main view that is loading has no violations of WCAG 2.2 AA', async ({
-  page,
-  network,
-}) => {
-  network.use(http.get(topPodcastsUrl, () => delay('infinite')));
-  await page.goto('/');
-  await expect(page.getByRole('progressbar')).toBeVisible();
-
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(wcag22aa)
-    .analyze();
-
-  expect(violations).toEqual([]);
-});
 
 test('a podcast that is loading has no violations of WCAG 2.2 AA', async ({
   page,
@@ -296,7 +291,7 @@ test('the content does not move sideways when the scrollbar appears', async ({
   expect(await title.boundingBox()).toEqual(before);
 });
 
-test('the connection with the API opens before the JavaScript runs, and the request for the list uses it', async ({
+test('the connection with the API opens before the JavaScript runs, and the request for a podcast uses it', async ({
   playwright,
   baseURL,
 }) => {
@@ -312,6 +307,11 @@ test('the connection with the API opens before the JavaScript runs, and the requ
     ],
   });
   const page = await context.newPage();
+  // With the list already in the browser, the detail of the podcast is the only request.
+  await page.addInitScript(() => {
+    const list = { version: 1, requestedAt: Date.now(), data: [] };
+    localStorage.setItem('podcaster:topPodcasts', JSON.stringify(list));
+  });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   let runScript!: () => void;
@@ -323,12 +323,17 @@ test('the connection with the API opens before the JavaScript runs, and the requ
     await route.continue();
   });
 
-  await page.goto(baseURL ?? '', { waitUntil: 'commit' });
+  const requestsToTheApi = () =>
+    requests.filter((url) => url.startsWith(`${apiUrl}/`));
+
+  await page.goto(new URL('/podcast/788236947', baseURL).href, {
+    waitUntil: 'commit',
+  });
   await expect.poll(() => connections).toBe(1);
-  expect(requests).not.toContain(topPodcastsUrl);
+  expect(requestsToTheApi()).toEqual([]);
 
   runScript();
-  await expect.poll(() => requests).toContain(topPodcastsUrl);
+  await expect.poll(requestsToTheApi).toHaveLength(1);
   // Time for another connection, if the request could not use the open one.
   await page.waitForTimeout(500);
   expect(connections).toBe(1);

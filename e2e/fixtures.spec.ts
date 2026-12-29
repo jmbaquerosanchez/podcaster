@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
-import { apiUrl } from '../src/test/handlers';
+import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
+import { apiUrl, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 const unanswered = `${apiUrl}/unanswered`;
@@ -20,6 +21,30 @@ test.describe('network guard', () => {
 
     expect(body).toEqual({ id: 42 });
   });
+
+  test('a request of the server gets the response of the test too', async ({
+    page,
+    network,
+  }) => {
+    const [first] = topPodcasts.feed.entry;
+    network.use(
+      http.get(topPodcastsUrl, () =>
+        HttpResponse.json({ feed: { entry: [first] } }),
+      ),
+    );
+
+    await page.goto('/');
+
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+  });
+
+  test.fail(
+    'a request of the server without a fixed response also fails the test',
+    async () => {
+      // The server runs in this process.
+      await fetch(unanswered).catch(() => undefined);
+    },
+  );
 
   test.fail(
     'a request without a fixed response fails the test, even if the code catches the error',
@@ -45,6 +70,21 @@ test.describe('console guard', () => {
       await page.evaluate(() => {
         console.info('unexpected');
       });
+    },
+  );
+
+  test.fail(
+    'anything the server logs fails the test',
+    async ({ page, network }) => {
+      const [first] = topPodcasts.feed.entry;
+      // The podcast that is not valid is logged and left out.
+      network.use(
+        http.get(topPodcastsUrl, () =>
+          HttpResponse.json({ feed: { entry: [first, {}] } }),
+        ),
+      );
+      await page.goto('/');
+      await expect(page.getByRole('listitem')).toHaveCount(1);
     },
   );
 

@@ -18,6 +18,6 @@ test('links to the main view', async () => {
   await userEvent.click(main.getByRole('link'));
 
   expect(
-    screen.getByRole('heading', { name: 'Top music podcasts' }),
+    await screen.findByRole('heading', { name: 'Top music podcasts' }),
   ).toBeInTheDocument();
 });

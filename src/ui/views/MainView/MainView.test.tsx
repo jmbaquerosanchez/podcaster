@@ -2,17 +2,18 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
-import topPodcasts from '../../../test/apple/topPodcasts.json' with { type: 'json' };
 import { topPodcastsUrl } from '../../../test/handlers';
-import { hold } from '../../../test/hold';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 
-test('has a heading', () => {
+test('has a heading', async () => {
   renderApp('/');
 
   expect(
-    screen.getByRole('heading', { level: 1, name: 'Top music podcasts' }),
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Top music podcasts',
+    }),
   ).toBeInTheDocument();
 });
 
@@ -20,19 +21,6 @@ test('shows the 100 podcasts', async () => {
   renderApp('/');
 
   expect(await screen.findAllByRole('listitem')).toHaveLength(100);
-});
-
-test('while the podcasts load, shows the filter and a skeleton that screen readers ignore', async () => {
-  const answer = hold(topPodcastsUrl);
-  renderApp('/');
-
-  expect(skeletonCards()).toHaveLength(100);
-  expect(field()).toBeVisible();
-  expect(counter()).toBeEmptyDOMElement();
-
-  answer();
-  expect(await screen.findAllByRole('listitem')).toHaveLength(100);
-  expect(skeletonCards()).toHaveLength(0);
 });
 
 test('each card shows the image, the title and the author, and the whole of it links to the podcast', async () => {
@@ -80,22 +68,6 @@ test('if Apple fails, shows a sentence and logs the message and the trace', asyn
   );
 });
 
-test('if Apple fails, the sentence takes the place of the skeleton', async () => {
-  vi.spyOn(console, 'error').mockReturnValue();
-  server.use(
-    http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
-  );
-  const answer = hold(topPodcastsUrl);
-  renderApp('/');
-  expect(skeletonCards()).toHaveLength(100);
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-
-  answer();
-
-  expect(await screen.findByRole('alert')).toBeInTheDocument();
-  expect(skeletonCards()).toHaveLength(0);
-});
-
 describe('filtering', () => {
   test('the list and the counter change with each keystroke', async () => {
     renderApp('/');
@@ -132,29 +104,14 @@ describe('filtering', () => {
 
   test('the text is still there when coming back from another view', async () => {
     renderApp('/');
+    await screen.findAllByRole('listitem');
     await userEvent.type(field(), 'song expl');
     await leaveWhenLoaded();
 
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
-    expect(field()).toHaveValue('song expl');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-  });
-
-  test('what is typed while the podcasts load is applied when they arrive', async () => {
-    const answer = hold(topPodcastsUrl);
-    renderApp('/');
-
-    await userEvent.type(field(), 'tiesto');
-
-    expect(counter()).toBeEmptyDOMElement();
-    expect(
-      screen.queryByText('No podcasts match your filter'),
-    ).not.toBeInTheDocument();
-
-    answer();
     expect(await screen.findAllByRole('listitem')).toHaveLength(1);
-    expect(counter()).toHaveTextContent(/^1 podcast$/);
+    expect(field()).toHaveValue('song expl');
   });
 
   test('if Apple fails, the counter stays empty', async () => {
@@ -169,65 +126,18 @@ describe('filtering', () => {
   });
 });
 
-test('coming back shows the podcasts at once, without asking Apple again', async () => {
+test('coming back when Apple fails shows the sentence, and not the podcasts of before', async () => {
+  vi.spyOn(console, 'error').mockReturnValue();
   renderApp('/');
   await leaveWhenLoaded();
-  const request = vi.spyOn(globalThis, 'fetch');
+  server.use(
+    http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
+  );
 
   await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
-  expect(screen.getAllByRole('listitem')).toHaveLength(100);
-  expect(skeletonCards()).toHaveLength(0);
-  expect(request).not.toHaveBeenCalled();
-});
-
-describe('coming back after 24 hours', () => {
-  test('asks Apple again and shows the new podcasts', async () => {
-    vi.setSystemTime('2026-12-17T12:00:00Z');
-    renderApp('/');
-    await leaveWhenLoaded();
-
-    vi.setSystemTime('2026-12-18T12:00:00Z');
-    const [, second] = topPodcasts.feed.entry;
-    server.use(
-      http.get(topPodcastsUrl, () =>
-        HttpResponse.json({ feed: { entry: [second] } }),
-      ),
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
-
-    expect(await screen.findAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('New Rory & MAL')).toBeInTheDocument();
-  });
-
-  test('if Apple fails, shows the error and not the old podcasts', async () => {
-    vi.spyOn(console, 'error').mockReturnValue();
-    vi.setSystemTime('2026-12-17T12:00:00Z');
-    renderApp('/');
-    await leaveWhenLoaded();
-
-    vi.setSystemTime('2026-12-18T12:00:00Z');
-    server.use(
-      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
-  });
-});
-
-test('if the browser does not allow saving, the podcasts are shown the same', async () => {
-  const warned = vi.spyOn(console, 'warn').mockReturnValue();
-  // What Chrome does when the user blocks the data of the sites.
-  vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
-    throw new DOMException('Access is denied', 'SecurityError');
-  });
-
-  renderApp('/');
-
-  expect(await screen.findAllByRole('listitem')).toHaveLength(100);
-  expect(warned).toHaveBeenCalledOnce();
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
 });
 
 function field() {
@@ -239,17 +149,9 @@ function counter() {
   return within(screen.getByRole('main')).getByRole('status');
 }
 
-/** The cards that are on the screen but that a screen reader does not find. */
-function skeletonCards() {
-  const found = screen.queryAllByRole('listitem');
-  return screen
-    .queryAllByRole('listitem', { hidden: true })
-    .filter((card) => !found.includes(card));
-}
-
 async function leaveWhenLoaded() {
   await userEvent.click(
     await screen.findByRole('link', { name: /^Song Exploder/ }),
   );
-  expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  await screen.findByRole('table');
 }
