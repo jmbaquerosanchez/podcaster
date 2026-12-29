@@ -35,8 +35,8 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | Fase | Qué cambia | Se cierra cuando | Estado |
 |---|---|---|---|
 | 0 | La medición y el punto de partida | Se repite con un comando | Hecha |
-| 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha en local, falta desplegarla |
-| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | |
+| 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha |
+| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | El listado, hecho en local |
 | 3 | La caché de la CDN y la de los datos de Apple en el servidor | Con Apple caído se ven las páginas ya guardadas | |
 | 4 | Precarga, filtro en la URL y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
@@ -45,6 +45,33 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 ### Lo que cuesta la fase 1
 
 La fase 1 es solo el marco mínimo para usar SSR, y por sí sola empeora un poco la carga: cada vista descarga 133 kB de JavaScript en vez de 101, porque el modo framework añade el suyo. Medido con `npm run lighthouse`, que usa las respuestas fijas de los tests, el LCP en móvil sube entre 65 y 190 ms. En la fase 2 tiene que bajar, porque el contenido deja de esperar al JavaScript, y parte de él, como DOMPurify, pasa al servidor.
+
+Desplegada, la fase 1 quedó igual que `main` en LCP. Medido el 29 de diciembre de 2026 en móvil, con la mediana de tres pasadas:
+
+| Vista | LCP `main` | LCP fase 1 | Nota `main` | Nota fase 1 |
+|---|---|---|---|---|
+| Listado | 3036 ms | 2917 ms | 94 | 92 |
+| Podcast | 2696 ms | 2734 ms | 96 | 96 |
+| Episodio | 3089 ms | 3207 ms | 93 | 93 |
+
+### Qué cambia con el listado en el servidor
+
+- **El HTML llega con las 100 tarjetas.** El navegador ya no pide el listado a Apple ni pinta un esqueleto. Sin JavaScript se lee entero; lo que no funciona es el filtro.
+- **Si Apple falla**, la página llega con su título y la frase de error, con estado 500 y sin que nadie la guarde.
+- **Al volver al listado desde otra vista**, el navegador pide los datos al servidor. Hasta que llegan, la vista anterior sigue en pantalla, con el indicador en marcha y «Loading» para los lectores de pantalla. Si no hay conexión, aparece la frase de error.
+- **Las 24 horas en `localStorage` ya no se aplican al listado.** De no pedirlo cada vez se encarga la CDN.
+- **Lo que se escribe en el filtro antes de que llegue el JavaScript se aplica después.** Con SSR el campo ya está en la página, y React no se entera por su cuenta de lo que tiene escrito.
+- **Mientras podcast y episodio sigan en el navegador**, el primero que se abre pide a Apple también el listado, porque la descripción solo está ahí.
+
+Medido en local con `npm run lighthouse`, en móvil y con las respuestas fijas de los tests:
+
+| Vista | LCP fase 1 | LCP ahora | Nota fase 1 | Nota ahora | JS fase 1 | JS ahora |
+|---|---|---|---|---|---|---|
+| Listado | 3200 ms | 1364 ms | 93 | 100 | 135 kB | 114 kB |
+| Podcast | 2471 ms | 2615 ms | 98 | 97 | 133 kB | 132 kB |
+| Episodio | 3366 ms | 3508 ms | 92 | 91 | 133 kB | 132 kB |
+
+El listado baja a menos de la mitad, aunque falta confirmarlo en Vercel, con las portadas reales. Podcast y episodio salen unos 100 ms peor, pero piden lo mismo y sus tiempos sin simular no empeoran: Lighthouse simula las conexiones, y el servidor local usa HTTP/1.1. En Vercel, que usa HTTP/2, no debería notarse.
 
 ### La vuelta atrás en la fase 4
 
@@ -62,7 +89,8 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 |---|---|
 | [src/root.tsx](../src/root.tsx) | El documento HTML de todas las páginas. Sustituye a `index.html` |
 | [src/routes.ts](../src/routes.ts) | Las rutas |
-| [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `ui` |
+| [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `ui` y, para lo que carga el servidor, los `*.server.ts` de `data` |
+| [src/data/topPodcasts.server.ts](../src/data/topPodcasts.server.ts) | Lo que carga el servidor para el listado |
 | [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor y calcula su CSP |
 | [src/ui/BrowserRoutes.tsx](../src/ui/BrowserRoutes.tsx) | Las rutas de `main` menos la del listado (`/`), que ya tiene la suya. Desaparece al terminar la fase 2 |
 
@@ -72,4 +100,8 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 - **La CSP lleva el hash de cada script, y no un nonce.** React Router escribe scripts dentro del HTML, y la CSP tiene que permitir esos y ningún otro. Un nonce tendría que cambiar en cada visita, y la CDN entrega la misma página a todos. El que aparece en `entry.server.tsx` no sale del servidor: marca los scripts de React Router para saber cuáles llevan hash, y se borra antes de responder.
 - **En desarrollo no hay CSP**, porque el servidor de Vite escribe sus propios scripts y estilos. Los tests de navegador la comprueban con la build de producción.
 - **Un archivo que no existe en `/assets` responde 404** desde una ruta propia, y nadie lo guarda. Sin ella, la ruta comodín devolvería una página con estado 200.
+- **El `loader` devuelve el error en vez de lanzarlo.** Así la página conserva su título y su cabecera, y es la ruta la que decide el estado y la caché.
+- **Las descripciones no viajan en la página del listado**, que no las muestra. Todo lo que devuelve un `loader` es público y pesa.
+- **React va en un archivo aparte del código de la app**, y lo que comparten varias rutas, en otro ([vite.config.ts](../vite.config.ts)). Por defecto salía un archivo por cada combinación de rutas: más peticiones y peor comprimidas.
+- **En los tests de navegador, cada worker sirve la app dentro de su propio proceso** ([e2e/fixtures.ts](../e2e/fixtures.ts)). Un test puede así decidir qué responde Apple también al servidor, sin afectar a los que van en paralelo.
 - **El servidor está en París (`cdg1`)**, por donde entran a Vercel las visitas desde España. Por defecto estaría en Estados Unidos.
