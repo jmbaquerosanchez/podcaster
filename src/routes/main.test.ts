@@ -1,0 +1,68 @@
+import { http, HttpResponse } from 'msw';
+import { describe, expect, test, vi } from 'vitest';
+import topPodcasts from '../test/apple/topPodcasts.json' with { type: 'json' };
+import { topPodcastsUrl } from '../test/handlers';
+import { requestPage } from '../test/requestPage';
+import { server } from '../test/server';
+
+test('the page arrives with the 100 podcasts, in the same order as in Apple', async () => {
+  const response = await requestPage('/');
+
+  expect(response.status).toBe(200);
+  const links = (await response.text()).matchAll(/href="\/podcast\/(\d+)"/g);
+  expect([...links].map(([, id]) => id)).toEqual(
+    topPodcasts.feed.entry.map(({ id }) => id.attributes['im:id']),
+  );
+});
+
+// The page has its content from the server, and the browser asks for the data alone when it comes
+// back to the view from another one.
+describe.for([
+  ['the page', '/'],
+  ['the data alone', '/_root.data'],
+] as const)('%s', ([, path]) => {
+  test('does not carry the descriptions, which the view does not show', async () => {
+    const response = await requestPage(path);
+
+    const body = await response.text();
+    expect(body).toContain('The Joe Budden Podcast');
+    expect(body).not.toContain('Tune into Joe Budden and his friends');
+  });
+
+  test('is kept by the CDN, but not by the browser', async () => {
+    const response = await requestPage(path);
+
+    expect(response.headers.get('Cache-Control')).toBe(
+      'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=604800',
+    );
+  });
+
+  test('if Apple fails, is an error that nobody keeps, and the server logs it', async () => {
+    const logged = vi.spyOn(console, 'error').mockReturnValue();
+    server.use(
+      http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
+    );
+
+    const response = await requestPage(path);
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.stringContaining('503') as string,
+      }),
+    );
+  });
+});
+
+test('if Apple fails, the page arrives with its heading and the sentence', async () => {
+  vi.spyOn(console, 'error').mockReturnValue();
+  server.use(
+    http.get(topPodcastsUrl, () => HttpResponse.json({}, { status: 503 })),
+  );
+
+  const page = await (await requestPage('/')).text();
+
+  expect(page).toContain('Top music podcasts</h1>');
+  expect(page).toContain('Something went wrong. Please try again later.');
+});

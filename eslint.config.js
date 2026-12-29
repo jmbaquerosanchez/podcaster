@@ -101,6 +101,7 @@ export default defineConfig([
         },
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
         { category: 'data-hook', pattern: 'src/data/use*.ts' },
+        { category: 'data-server', pattern: 'src/data/*.server.ts' },
       ],
     },
     rules: {
@@ -149,12 +150,21 @@ export default defineConfig([
               allow: { to: { element: { type: 'ui' } } },
             },
             {
+              from: { element: { type: 'routes' } },
+              allow: {
+                to: {
+                  element: { type: 'data' },
+                  file: { categories: 'data-server' },
+                },
+              },
+            },
+            {
               from: { file: { categories: 'test' } },
               allow: { to: { element: { type: 'test' } } },
             },
             {
               from: { element: { type: 'test' } },
-              allow: { to: { element: { type: 'ui' } } },
+              allow: { to: { element: { types: ['ui', 'routes'] } } },
             },
           ],
         },

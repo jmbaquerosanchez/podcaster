@@ -28,20 +28,3 @@
     row-gap: var(--space-card-rows);
   }
 }
-
-.skeleton {
-  composes: podcasts;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* All the cards at once, because a hundred animations would cost more than one */
-  .skeleton {
-    animation: pulse 1s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes pulse {
-  to {
-    opacity: 0.5;
-  }
-}

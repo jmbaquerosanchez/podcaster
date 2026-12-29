@@ -1,6 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { delay, http } from 'msw';
-import { topPodcastsUrl } from '../src/test/handlers';
+import type { Page } from '@playwright/test';
+import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
+import { apiUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 for (const { width, columns } of [
@@ -33,47 +33,6 @@ test('all the cards are the same size, whatever the length of their texts', asyn
   expect(cards).toHaveLength(100);
   const { width, height } = cards[0] ?? {};
   for (const card of cards) expect(card).toMatchObject({ width, height });
-});
-
-test('the cards take the place of those of the skeleton, with the same size', async ({
-  page,
-  network,
-}) => {
-  let answer!: () => void;
-  const answered = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  // Without a response of its own, the request goes on to its fixed one.
-  network.use(http.get(topPodcastsUrl, () => answered));
-  await page.goto('/');
-  // Screen readers ignore the skeleton, so its cards are not found unless the hidden ones are included.
-  const skeleton = page.getByRole('listitem', { includeHidden: true });
-  await expect(skeleton).toHaveCount(100);
-  await expect(page.getByRole('listitem')).toHaveCount(0);
-  const before = await shapes(skeleton);
-
-  answer();
-
-  const cards = page.getByRole('listitem');
-  await expect(cards).toHaveCount(100);
-  expect(await shapes(cards)).toEqual(before);
-});
-
-test('the skeleton is animated, unless the user has asked for less motion', async ({
-  page,
-  network,
-}) => {
-  network.use(http.get(topPodcastsUrl, () => delay('infinite')));
-  await page.goto('/');
-  await expect(page.getByRole('listitem', { includeHidden: true })).toHaveCount(
-    100,
-  );
-  const animations = () => page.evaluate(() => document.getAnimations().length);
-  expect(await animations()).toBeGreaterThan(0);
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-
-  await expect.poll(animations).toBe(0);
 });
 
 test('on entering, only the images near the screen are requested, and the others when the user gets close', async ({
@@ -127,21 +86,91 @@ test('a card opens its podcast without reloading the document', async ({
   expect(reloads).toBe(0);
 });
 
-test('reloading shows the podcasts without asking Apple again', async ({
+test('the browser does not ask Apple for anything, because the page arrives with the podcasts', async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
-  const requestsForTheList = () =>
-    requests.filter((url) => url === topPodcastsUrl);
-  await page.goto('/');
-  await expect(page.getByRole('listitem')).toHaveCount(100);
-  expect(requestsForTheList()).toHaveLength(1);
 
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.goto('/', { waitUntil: 'networkidle' });
 
   await expect(page.getByRole('listitem')).toHaveCount(100);
-  expect(requestsForTheList()).toHaveLength(1);
+  expect(requests.filter((url) => url.startsWith(apiUrl))).toEqual([]);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the whole list can be read, and each card leads to its podcast', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Top music podcasts' }),
+    ).toBeAttached();
+    const shown = await page
+      .getByRole('listitem')
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => ({
+          path: link.getAttribute('href'),
+          texts: [...link.querySelectorAll('p')].map((p) => p.textContent),
+        })),
+      );
+    expect(shown).toEqual(
+      topPodcasts.feed.entry.map((podcast) => ({
+        path: `/podcast/${podcast.id.attributes['im:id']}`,
+        texts: [
+          podcast['im:name'].label,
+          `Author: ${podcast['im:artist'].label}`,
+        ],
+      })),
+    );
+  });
+});
+
+test('what is typed in the filter before the JavaScript arrives is applied when it does', async ({
+  page,
+}) => {
+  let runScript!: () => void;
+  const scriptHeld = new Promise<void>((resolve) => {
+    runScript = resolve;
+  });
+  await page.route('**/*.js', async (route) => {
+    await scriptHeld;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const field = page.getByRole('searchbox');
+  await field.fill('tiesto');
+  await expect(page.getByRole('listitem')).toHaveCount(100);
+
+  runScript();
+
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(field).toHaveValue('tiesto');
+});
+
+test.describe('coming back without a connection', () => {
+  // Chrome writes the failed request to the console.
+  test.use({ cleanConsole: false });
+
+  test('shows the sentence, and the app is still usable', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.route('**/_root.data', (route) => route.abort());
+
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Something went wrong. Please try again later.',
+    );
+    await expect(
+      page.getByRole('heading', { name: 'Top music podcasts' }),
+    ).toBeFocused();
+  });
 });
 
 test('the keyboard reaches the filter, which shows the focus', async ({
@@ -195,17 +224,5 @@ async function cardBoxes(page: Page) {
       const { y, width, height } = link.getBoundingClientRect();
       return { y, width: Math.round(width), height };
     }),
-  );
-}
-
-/** Where each card and each of its parts is, and how big they are. */
-function shapes(items: Locator) {
-  return items.evaluateAll((elements) =>
-    elements.map((item) =>
-      [...item.querySelectorAll(':scope > *, :scope > * > *')].map((part) => {
-        const { x, y, width, height } = part.getBoundingClientRect();
-        return { x, y, width, height };
-      }),
-    ),
   );
 }

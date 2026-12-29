@@ -167,12 +167,14 @@ describe('loading', () => {
     },
   );
 
-  test('coming from the list, only the detail is requested', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
+  test('after having seen another podcast, only the detail is requested', async () => {
+    renderApp('/podcast/1043486594');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
+    await screen.findAllByRole('listitem');
     const request = vi.spyOn(globalThis, 'fetch');
 
-    await userEvent.click(card);
+    await userEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));
 
     expect(await screen.findByRole('table')).toBeVisible();
     expect(request).toHaveBeenCalledOnce();
@@ -184,6 +186,7 @@ describe('loading', () => {
       await screen.findByRole('link', { name: 'Hans Zimmer - Dune' }),
     );
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
+    await screen.findAllByRole('listitem');
     const request = vi.spyOn(globalThis, 'fetch');
 
     await userEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));

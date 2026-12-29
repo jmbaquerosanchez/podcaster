@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import topPodcasts from '../../test/apple/topPodcasts.json' with { type: 'json' };
 import { topPodcastsUrl } from '../../test/handlers';
 import { server } from '../../test/server';
-import { cachedTopPodcasts, fetchTopPodcasts } from './topPodcasts';
+import { fetchTopPodcasts } from './topPodcasts';
 
 const { signal } = new AbortController();
 const [first, second] = topPodcasts.feed.entry;
@@ -67,7 +67,6 @@ test.for([undefined, {}, { label: '' }])(
 
     expect(podcast).toMatchObject({ title: 'The Joe Budden Podcast' });
     expect(podcast).not.toHaveProperty('description');
-    expect(cachedTopPodcasts()).toEqual([podcast]);
   },
 );
 
@@ -107,41 +106,6 @@ test('a response with an error status is an error that says which one', async ()
 
   await expect(fetchTopPodcasts(signal)).rejects.toThrow('503');
 });
-
-test('saves the podcasts for 24 hours, counted from the request and not from the response', async () => {
-  vi.setSystemTime('2026-12-17T12:00:00Z');
-  server.use(
-    http.get(topPodcastsUrl, () => {
-      vi.setSystemTime('2026-12-17T12:00:30Z');
-    }),
-  );
-  const podcasts = await fetchTopPodcasts(signal);
-
-  vi.setSystemTime('2026-12-18T11:59:59Z');
-  expect(cachedTopPodcasts()).toEqual(podcasts);
-
-  vi.setSystemTime('2026-12-18T12:00:00Z');
-  expect(cachedTopPodcasts()).toBeUndefined();
-});
-
-test('saves the podcasts, not the response from Apple', async () => {
-  const podcasts = await fetchTopPodcasts(signal);
-
-  expect(savedList()).toHaveProperty('data', podcasts);
-});
-
-test('a saved list with a podcast that is not valid does not count', async () => {
-  const [podcast] = await fetchTopPodcasts(signal);
-  const damaged = { ...savedList(), data: [{ ...podcast, title: 42 }] };
-  localStorage.setItem('podcaster:topPodcasts', JSON.stringify(damaged));
-
-  expect(cachedTopPodcasts()).toBeUndefined();
-});
-
-function savedList() {
-  const text = localStorage.getItem('podcaster:topPodcasts') ?? '{}';
-  return JSON.parse(text) as object;
-}
 
 function answerWith(body: unknown) {
   server.use(

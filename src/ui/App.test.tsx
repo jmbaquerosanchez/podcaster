@@ -21,7 +21,7 @@ describe('header', () => {
     await userEvent.click(header.getByRole('link', { name: 'Podcaster' }));
 
     expect(
-      screen.getByRole('heading', { name: 'Top music podcasts' }),
+      await screen.findByRole('heading', { name: 'Top music podcasts' }),
     ).toBeInTheDocument();
   });
 });
@@ -33,7 +33,9 @@ describe('changing view', () => {
 
     await userEvent.click(homeLink());
 
-    expect(document.title).toBe('Top music podcasts | Podcaster');
+    await waitFor(() => {
+      expect(document.title).toBe('Top music podcasts | Podcaster');
+    });
   });
 
   test('moves the focus to the heading of the new view', async () => {
@@ -42,7 +44,7 @@ describe('changing view', () => {
     await userEvent.click(homeLink());
 
     expect(
-      screen.getByRole('heading', { name: 'Top music podcasts' }),
+      await screen.findByRole('heading', { name: 'Top music podcasts' }),
     ).toHaveFocus();
   });
 
@@ -81,8 +83,9 @@ describe('changing view', () => {
     });
   });
 
-  test('opening the app does not move the focus', () => {
+  test('opening the app does not move the focus', async () => {
     renderApp('/');
+    await screen.findAllByRole('listitem');
 
     expect(document.body).toHaveFocus();
   });
@@ -100,12 +103,12 @@ describe('changing view', () => {
 
 describe('navigation indicator', () => {
   test('with the data in the cache it is shown for 300 ms, and the content does not wait for it', async () => {
-    await openSongExploderFromTheList();
+    const card = await returnToTheListFromSongExploder();
     holdTheClock();
 
-    fireEvent.click(homeLink());
+    await clickAtOnce(card);
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(100);
+    expect(screen.getByRole('table')).toBeVisible();
     expect(indicator()).toBeInTheDocument();
     pass(299);
     expect(indicator()).toBeInTheDocument();
@@ -114,12 +117,12 @@ describe('navigation indicator', () => {
   });
 
   test('with several navigations in a row it is shown until 300 ms after the last one', async () => {
-    await openSongExploderFromTheList();
+    const card = await returnToTheListFromSongExploder();
     holdTheClock();
 
-    fireEvent.click(homeLink());
+    await clickAtOnce(card);
     pass(200);
-    fireEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));
+    await clickAtOnce(screen.getByRole('link', { name: 'Hans Zimmer - Dune' }));
 
     pass(299);
     expect(indicator()).toBeInTheDocument();
@@ -172,12 +175,31 @@ describe('navigation indicator', () => {
     holdTheClock();
     fireEvent.click(card);
     pass(1000);
+    vi.useRealTimers();
 
-    fireEvent.click(homeLink());
+    await userEvent.click(homeLink());
 
     expect(indicator()).toBeInTheDocument();
-    pass(300);
-    expect(indicator()).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
+    await waitFor(() => {
+      expect(indicator()).not.toBeInTheDocument();
+    });
+  });
+
+  test('when the server has to give the new view, the previous one stays until it does', async () => {
+    renderApp('/does/not/exist');
+    const answer = hold(topPodcastsUrl);
+
+    await userEvent.click(homeLink());
+
+    expect(screen.getByRole('heading', { name: 'Not found' })).toBeVisible();
+    expect(indicator()).toBeInTheDocument();
+
+    answer();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
+    await waitFor(() => {
+      expect(indicator()).not.toBeInTheDocument();
+    });
   });
 
   test('a link to the view that is already open shows it, but does not move the focus', async () => {
@@ -196,20 +218,17 @@ describe('navigation indicator', () => {
     expect(indicator()).not.toBeInTheDocument();
   });
 
-  test.for(['/', '/podcast/788236947'])(
-    'opening the app in %s shows it until its data arrive',
-    async (path) => {
-      const answer = hold(topPodcastsUrl);
-      renderApp(path);
+  test('opening the app in a view that asks Apple for its data shows it until they arrive', async () => {
+    const answer = hold(topPodcastsUrl);
+    renderApp('/podcast/788236947');
 
-      expect(indicator()).toBeInTheDocument();
+    expect(indicator()).toBeInTheDocument();
 
-      answer();
-      await waitFor(() => {
-        expect(indicator()).not.toBeInTheDocument();
-      });
-    },
-  );
+    answer();
+    await waitFor(() => {
+      expect(indicator()).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe('announcing the load to screen readers', () => {
@@ -232,10 +251,23 @@ describe('announcing the load to screen readers', () => {
     });
   });
 
-  test('with the data in the cache there is nothing to announce', async () => {
-    await openSongExploderFromTheList();
+  test('it is also announced while the new view waits for the server', async () => {
+    renderApp('/does/not/exist');
+    const answer = hold(topPodcastsUrl);
 
-    fireEvent.click(homeLink());
+    await userEvent.click(homeLink());
+
+    expect(announcement()).toHaveTextContent(/^Loading$/);
+
+    answer();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
+    expect(announcement()).toBeEmptyDOMElement();
+  });
+
+  test('with the data in the cache there is nothing to announce', async () => {
+    const card = await returnToTheListFromSongExploder();
+
+    await clickAtOnce(card);
 
     expect(indicator()).toBeInTheDocument();
     expect(announcement()).toBeEmptyDOMElement();
@@ -257,7 +289,7 @@ function announcement() {
   return within(screen.getByRole('banner')).getByRole('status');
 }
 
-/** Leaves both views in the cache, and the app without any navigation under way. */
+/** Leaves the podcast in the cache, and the app without any navigation under way. */
 async function openSongExploderFromTheList() {
   renderApp('/');
   await userEvent.click(
@@ -266,6 +298,27 @@ async function openSongExploderFromTheList() {
   await screen.findByRole('table');
   await waitFor(() => {
     expect(indicator()).not.toBeInTheDocument();
+  });
+}
+
+/** The same, but back in the list. Returns the card that opens the podcast again. */
+async function returnToTheListFromSongExploder() {
+  await openSongExploderFromTheList();
+  await userEvent.click(homeLink());
+  // Until the list arrives, the podcast is still there, with a link of the same name.
+  await screen.findAllByRole('listitem');
+  const card = screen.getByRole('link', { name: /^Song Exploder/ });
+  await waitFor(() => {
+    expect(indicator()).not.toBeInTheDocument();
+  });
+  return card;
+}
+
+/** Clicks and lets the router change the view, without waiting for any time to pass. */
+async function clickAtOnce(element: HTMLElement) {
+  await act(() => {
+    fireEvent.click(element);
+    return Promise.resolve();
   });
 }
 

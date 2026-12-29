@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { delay, http } from 'msw';
-import { podcastDetailRequest } from '../src/test/handlers';
+import { podcastDetailRequest, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 test.describe('changing view', () => {
@@ -48,6 +48,7 @@ test.describe('navigation indicator', () => {
     await page.clock.pauseAt(Date.now() + 60_000);
 
     await page.goBack();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
     await expect(indicator(page)).toBeVisible();
     await page.clock.runFor(300);
     await expect(indicator(page)).toBeHidden();
@@ -78,6 +79,58 @@ test.describe('navigation indicator', () => {
     await expect(indicator(page)).toBeVisible();
     await page.clock.runFor(1);
     await expect(indicator(page)).toBeHidden();
+  });
+
+  test('is shown while the server prepares the new view, with the previous one on the screen', async ({
+    page,
+    network,
+  }) => {
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.goto('/does/not/exist');
+    // Without a response of its own, the request goes on to its fixed one.
+    network.use(http.get(topPodcastsUrl, () => answered));
+
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+
+    await expect(indicator(page)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Not found',
+    );
+
+    answer();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
+    await expect(indicator(page)).toBeHidden();
+  });
+
+  test('the announcement of the load is not interrupted while a podcast opens', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const announced = await page
+      .getByRole('banner')
+      .getByRole('status')
+      .evaluateHandle((status) => {
+        const texts: (string | null)[] = [];
+        new MutationObserver(() => {
+          const text = status.textContent;
+          if (text !== texts.at(-1)) texts.push(text);
+        }).observe(status, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+        return texts;
+      });
+
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+
+    await expect(page.getByRole('table')).toBeVisible();
+    // First it waits for the code of the view, and then for Apple. If the text went away in between,
+    // a screen reader would say it twice.
+    await expect.poll(() => announced.jsonValue()).toEqual(['Loading', '']);
   });
 
   test('is in the top right corner, and nothing moves when it goes away', async ({

@@ -1,7 +1,7 @@
 /* The palette, the spacings and the typography. Every other style takes them from here. */
 :root {
   --color-background: #fff;
-  /* What is seen until the images arrive, and the bars of the skeleton */
+  /* What is seen until the images arrive */
   --color-placeholder: #eee;
   --color-text: #333;
   /* Grey of the design for the authors, darkened to reach 4.5:1 */

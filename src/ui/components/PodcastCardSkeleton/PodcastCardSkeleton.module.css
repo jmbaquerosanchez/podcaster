@@ -1,8 +1,0 @@
-/* A grey bar in the place of a line of text. With its margins, it is as tall as the line. */
-.line {
-  width: 75%;
-  height: 0.75lh;
-  margin: 0.125lh auto;
-  border-radius: 0.25rem;
-  background-color: var(--color-placeholder);
-}

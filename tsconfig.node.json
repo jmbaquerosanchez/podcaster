@@ -12,6 +12,7 @@
     "*.config.js",
     ".size-limit.js",
     "e2e",
-    "lighthouse"
+    "lighthouse",
+    "src/test/buildServer.ts"
   ]
 }

@@ -2,6 +2,7 @@ import { getResponse } from 'msw';
 import { mergeConfig, type Plugin } from 'vite';
 import { apiUrl, handlers, imagesUrl } from '../src/test/handlers';
 import viteConfig from '../vite.config';
+import { origin } from './config.js';
 
 // Apart from build, so that `npm run preview` never serves this one. react-router.config.ts reads it.
 process.env.BUILD_DIRECTORY = '.lighthouseci/build';
@@ -17,9 +18,12 @@ export default mergeConfig(viteConfig, {
   plugins: [fixedResponses()],
 });
 
-/** Where the preview server answers for `https://<host>/<path>`: `/fixed/<host>/<path>`. */
+/**
+ * Where the preview server answers for `https://<host>/<path>`: `/fixed/<host>/<path>`. With its
+ * origin, because the code of the server also asks for the data, and there a path is not enough.
+ */
 function fixed(url: string) {
-  return url.replace('https://', '/fixed/');
+  return url.replace('https://', `${origin}/fixed/`);
 }
 
 /** Answers `/fixed/<host>/<path>` with the fixed response of `https://<host>/<path>`. */
@@ -42,12 +46,7 @@ function fixedResponses(): Plugin {
             }
             // The images in the responses also come from here, not from the network.
             const body = await response.text();
-            res.end(
-              body.replaceAll(
-                `${imagesUrl}/`,
-                `http://${req.headers.host ?? ''}${fixed(imagesUrl)}/`,
-              ),
-            );
+            res.end(body.replaceAll(`${imagesUrl}/`, `${fixed(imagesUrl)}/`));
           })
           .catch(next);
       });

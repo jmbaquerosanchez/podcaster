@@ -5,9 +5,7 @@ import {
   type TopPodcasts,
 } from '../../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
-import { readFromCache, saveToCache } from '../cache/cache';
 import { lightImageUrl } from './lightImageUrl';
-import { SavedPodcastSchema } from './savedPodcast';
 
 const LabelSchema = v.object({ label: v.pipe(v.string(), v.nonEmpty()) });
 
@@ -34,23 +32,10 @@ const ResponseSchema = v.object({
   feed: v.object({ entry: v.array(v.unknown()) }),
 });
 
-const cacheKey = 'topPodcasts';
-
-const TopPodcastsSchema: v.GenericSchema<unknown, TopPodcasts> =
-  v.array(SavedPodcastSchema);
-
-export function cachedTopPodcasts() {
-  return readFromCache(cacheKey, TopPodcastsSchema);
-}
-
-/**
- * Asks Apple for the list and saves it in the cache. The podcasts that are not valid are logged and
- * left out.
- */
+/** Asks Apple for the list. The podcasts that are not valid are logged and left out. */
 export async function fetchTopPodcasts(
   signal: AbortSignal,
 ): Promise<TopPodcasts> {
-  const requestedAt = Date.now();
   const response = await fetchApi(
     `/us/rss/toppodcasts/limit=${String(listLength)}/genre=1310/json`,
     signal,
@@ -65,7 +50,6 @@ export async function fetchTopPodcasts(
   if (podcasts.length === 0) {
     throw new Error('None of the podcasts of the list is valid');
   }
-  saveToCache(cacheKey, podcasts, requestedAt);
   return podcasts;
 }
 
