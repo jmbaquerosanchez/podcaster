@@ -9,10 +9,10 @@ export function PodcastDescription({ description }: PodcastDescriptionProps) {
   const id = useId();
   const paragraph = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
-  // Only the CSS knows how many lines it takes, so it is measured: a short one has no button.
+  // Only the CSS knows how many lines it takes, so it is measured: a short one shows no button.
   const [cut, setCut] = useState(false);
 
-  // Before the first paint, so that the button does not push the episodes once they are seen.
+  // Before the first paint when the view opens from another one, so that the button does not appear late.
   useLayoutEffect(() => {
     const element = paragraph.current;
     // Expanded, nothing is cut: what was measured before is kept, and with it the button.
@@ -38,19 +38,19 @@ export function PodcastDescription({ description }: PodcastDescriptionProps) {
       >
         {description}
       </p>
-      {(cut || expanded) && (
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={expanded}
-          aria-controls={id}
-          onClick={() => {
-            setExpanded(!expanded);
-          }}
-        >
-          {expanded ? 'Show less' : 'Show more'}
-        </button>
-      )}
+      {/* Also when it is not needed, only for its space: the page arrives before anything can be
+          measured, and showing it later would push the episodes. */}
+      <button
+        type="button"
+        className={cut || expanded ? styles.toggle : styles.spare}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => {
+          setExpanded(!expanded);
+        }}
+      >
+        {expanded ? 'Show less' : 'Show more'}
+      </button>
     </>
   );
 }

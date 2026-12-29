@@ -33,7 +33,9 @@ export function EpisodeTable({ detail }: EpisodeTableProps) {
             <td className={styles.title}>
               <Link to={`/podcast/${podcast.id}/episode/${id}`}>{title}</Link>
             </td>
-            <td className={styles.date}>{formatDate(publishedAt)}</td>
+            <td className={styles.date}>
+              <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
+            </td>
             <td className={styles.duration}>{formatDuration(duration)}</td>
           </tr>
         ))}

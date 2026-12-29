@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { formatDate } from './formatDate';
 
 test.for([
@@ -9,11 +9,18 @@ test.for([
   expect(formatDate(date)).toBe(text);
 });
 
-test.for([
-  ['America/Los_Angeles', '31/12/2025'],
-  ['Asia/Tokyo', '1/1/2026'],
-] as const)('in %s, the same moment is on %s', ([timeZone, text]) => {
-  vi.stubEnv('TZ', timeZone);
+// The server is in another time zone than the user, and its page is the same for everyone.
+describe.for(['America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'in %s, the day is still the one in Madrid',
+  (timeZone) => {
+    test.for([
+      ['a second before midnight', '31/12/2026', '2026-12-31T22:59:59Z'],
+      ['at midnight', '1/1/2027', '2026-12-31T23:00:00Z'],
+      ['at midnight in summer', '1/7/2026', '2026-06-30T22:00:00Z'],
+    ] as const)('%s', ([, text, date]) => {
+      vi.stubEnv('TZ', timeZone);
 
-  expect(formatDate('2026-01-01T07:00:00Z')).toBe(text);
-});
+      expect(formatDate(date)).toBe(text);
+    });
+  },
+);

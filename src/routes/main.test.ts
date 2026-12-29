@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 import topPodcasts from '../test/apple/topPodcasts.json' with { type: 'json' };
 import { topPodcastsUrl } from '../test/handlers';
@@ -53,6 +53,28 @@ describe.for([
       }),
     );
   });
+});
+
+test('if Apple does not answer in 5 seconds, it is an error that nobody keeps', async () => {
+  const logged = vi.spyOn(console, 'error').mockReturnValue();
+  const limit = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
+  timeout.mockReturnValue(limit.signal);
+  server.use(
+    http.get(topPodcastsUrl, async () => {
+      limit.abort(new DOMException('Too late', 'TimeoutError'));
+      await delay('infinite');
+    }),
+  );
+
+  const response = await requestPage('/');
+
+  expect(timeout).toHaveBeenCalledWith(5000);
+  expect(response.status).toBe(500);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(logged).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'TimeoutError' }),
+  );
 });
 
 test('if Apple fails, the page arrives with its heading and the sentence', async () => {

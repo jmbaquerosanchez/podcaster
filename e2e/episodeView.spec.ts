@@ -71,6 +71,40 @@ test('an image in the description fits in the width of the screen', async ({
   expect(await horizontalOverflow(page)).toBe(0);
 });
 
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the episode can be read whole, and its player is there', async ({
+    page,
+  }) => {
+    await page.goto(dunePath);
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Hans Zimmer - Dune',
+    );
+    await expect(page.getByText(/^Dune Part 3 comes out/)).toBeVisible();
+    await expect(page.getByText(/^Song Exploder is a podcast/)).toBeVisible();
+    await expect(page.getByLabel('Hans Zimmer - Dune')).toBeVisible();
+  });
+});
+
+test.describe('opening it from its podcast without a connection', () => {
+  // Chrome writes the failed request to the console.
+  test.use({ cleanConsole: false });
+
+  test('shows the sentence', async ({ page }) => {
+    await page.goto('/podcast/788236947');
+    await page.route('**/*.data', (route) => route.abort());
+
+    await page.getByRole('link', { name: 'Hans Zimmer - Dune' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Something went wrong. Please try again later.',
+    );
+    await expect(page.getByRole('heading', { name: 'Episode' })).toBeFocused();
+  });
+});
+
 test('the keyboard reaches the player, shows the focus and plays the episode, which loads with the content security policy', async ({
   page,
 }) => {

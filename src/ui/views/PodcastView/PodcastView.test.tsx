@@ -4,7 +4,6 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 import songExploder from '../../../test/apple/songExploder.json' with { type: 'json' };
 import { podcastDetailRequest, topPodcastsUrl } from '../../../test/handlers';
-import { hold } from '../../../test/hold';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 
@@ -65,7 +64,6 @@ describe('episodes', () => {
   });
 
   test('each one has its title, its date and its duration', async () => {
-    vi.stubEnv('TZ', 'America/New_York');
     renderApp('/podcast/788236947');
     const table = within(await screen.findByRole('table'));
 
@@ -79,8 +77,14 @@ describe('episodes', () => {
     ]);
   });
 
+  test('the date of each one carries the exact moment, for who is in another time zone', async () => {
+    renderApp('/podcast/788236947');
+
+    const [date] = await screen.findAllByRole('time');
+    expect(date).toHaveAttribute('datetime', '2026-12-16T15:00:00Z');
+  });
+
   test('one without a duration has a hyphen in its place', async () => {
-    vi.stubEnv('TZ', 'America/New_York');
     renderApp('/podcast/1043486594');
     await screen.findByRole('table');
 
@@ -104,7 +108,10 @@ describe('episodes', () => {
     await userEvent.click(link);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Hans Zimmer - Dune' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hans Zimmer - Dune',
+      }),
     ).toBeVisible();
   });
 
@@ -133,66 +140,6 @@ describe('episodes', () => {
     ).toBeVisible();
     expect(screen.getByText('No episodes available')).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-});
-
-describe('loading', () => {
-  test.for([
-    ['the list', 'the detail'],
-    ['the detail', 'the list'],
-  ] as const)(
-    'both are requested at once, and when %s arrives nothing is shown until %s does',
-    async ([first, last]) => {
-      const answer = {
-        'the list': hold(topPodcastsUrl),
-        'the detail': hold(podcastDetailRequest('788236947')),
-      };
-      const request = vi.spyOn(globalThis, 'fetch');
-      const saved = vi.spyOn(Storage.prototype, 'setItem');
-      renderApp('/podcast/788236947');
-      expect(request).toHaveBeenCalledTimes(2);
-
-      answer[first]();
-      // What arrives is saved before it reaches the view.
-      await waitFor(() => {
-        expect(saved).toHaveBeenCalledOnce();
-      });
-      expect(screen.getByRole('main')).toBeEmptyDOMElement();
-
-      answer[last]();
-      expect(
-        await screen.findByRole('heading', { name: 'Description:' }),
-      ).toBeVisible();
-      expect(screen.getByRole('table')).toBeVisible();
-    },
-  );
-
-  test('after having seen another podcast, only the detail is requested', async () => {
-    renderApp('/podcast/1043486594');
-    await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
-    await screen.findAllByRole('listitem');
-    const request = vi.spyOn(globalThis, 'fetch');
-
-    await userEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));
-
-    expect(await screen.findByRole('table')).toBeVisible();
-    expect(request).toHaveBeenCalledOnce();
-  });
-
-  test('coming back shows the podcast at once, without asking Apple again', async () => {
-    renderApp('/podcast/788236947');
-    await userEvent.click(
-      await screen.findByRole('link', { name: 'Hans Zimmer - Dune' }),
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
-    await screen.findAllByRole('listitem');
-    const request = vi.spyOn(globalThis, 'fetch');
-
-    await userEvent.click(screen.getByRole('link', { name: /^Song Exploder/ }));
-
-    expect(screen.getByRole('table')).toBeVisible();
-    expect(request).not.toHaveBeenCalled();
   });
 });
 
@@ -233,13 +180,13 @@ describe('when there is no podcast to show', () => {
     });
   });
 
-  test('if its identifier is not a number, shows "Not found" without asking Apple', () => {
+  test('if its identifier is not a number, shows "Not found" without asking Apple', async () => {
     const request = vi.spyOn(globalThis, 'fetch');
 
     renderApp('/podcast/song-exploder');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Not found' }),
+      await screen.findByRole('heading', { level: 1, name: 'Not found' }),
     ).toBeVisible();
     expect(request).not.toHaveBeenCalled();
   });

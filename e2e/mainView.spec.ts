@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
-import { apiUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 for (const { width, columns } of [
@@ -84,18 +83,6 @@ test('a card opens its podcast without reloading the document', async ({
     'Song Exploder',
   );
   expect(reloads).toBe(0);
-});
-
-test('the browser does not ask Apple for anything, because the page arrives with the podcasts', async ({
-  page,
-}) => {
-  const requests: string[] = [];
-  page.on('request', (request) => requests.push(request.url()));
-
-  await page.goto('/', { waitUntil: 'networkidle' });
-
-  await expect(page.getByRole('listitem')).toHaveCount(100);
-  expect(requests.filter((url) => url.startsWith(apiUrl))).toEqual([]);
 });
 
 test.describe('without JavaScript', () => {

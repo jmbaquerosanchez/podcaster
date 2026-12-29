@@ -3,8 +3,13 @@
   width: 100%;
 }
 
-/* Its space is kept while Chrome arranges the controls */
 .arranging {
   composes: player;
-  visibility: hidden;
+}
+
+/* Its space is kept while Chrome arranges the controls. Without JavaScript, nobody would show it. */
+@media (scripting: enabled) {
+  .arranging {
+    visibility: hidden;
+  }
 }

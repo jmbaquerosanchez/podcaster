@@ -1,0 +1,64 @@
+import {
+  data,
+  Outlet,
+  useLoaderData,
+  useParams,
+  type HeadersArgs,
+  type LoaderFunctionArgs,
+} from 'react-router';
+import { loadPodcastDetail } from '../data/podcastDetail.server';
+import { EpisodeView } from '../ui/views/EpisodeView/EpisodeView';
+import { NotFoundView } from '../ui/views/NotFoundView/NotFoundView';
+import { PodcastView } from '../ui/views/PodcastView/PodcastView';
+import { cachePolicy } from './cachePolicy';
+
+/**
+ * What the views of a podcast and of an episode share: Apple gives the data of both at once. The
+ * parameters of the route inside also get here, and with them, whether there is an episode.
+ */
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const { podcastId = '', episodeId } = params;
+  const result = await loadPodcastDetail(podcastId, request.signal);
+
+  if (result.status === 'error') {
+    return data(result, { status: 500, headers: cachePolicy.never });
+  }
+  if (
+    result.status === 'notFound' ||
+    (episodeId !== undefined &&
+      !result.data.episodes.some(({ id }) => id === episodeId))
+  ) {
+    return data(result, { status: 404, headers: cachePolicy.brief });
+  }
+  return data(result, {
+    headers: result.listFailed ? cachePolicy.brief : cachePolicy.page,
+  });
+}
+
+export function headers({ loaderHeaders }: HeadersArgs) {
+  return loaderHeaders;
+}
+
+/** When the browser asks for the data and they do not even arrive: without a connection, for one. */
+export function ErrorBoundary() {
+  const { episodeId } = useParams();
+  return episodeId === undefined ? (
+    <PodcastView detail={undefined} />
+  ) : (
+    <EpisodeView detail={undefined} episodeId={episodeId} />
+  );
+}
+
+export default function PodcastDetail() {
+  const { podcastId } = useParams();
+  const result = useLoaderData<typeof loader>();
+
+  if (result.status === 'notFound') return <NotFoundView />;
+  return (
+    <Outlet
+      // If the podcast changes, its views start over with the new one.
+      key={podcastId}
+      context={result.status === 'success' ? result.data : undefined}
+    />
+  );
+}

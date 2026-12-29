@@ -15,6 +15,7 @@ export type TopPodcasts = Podcast[];
 export interface Episode {
   id: string;
   title: string;
+  /** In HTML that is safe to put in the page. Without any tag, its line breaks are its own. */
   description?: string;
   /** In ISO 8601. */
   publishedAt: string;

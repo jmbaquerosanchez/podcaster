@@ -29,7 +29,9 @@ describe('header', () => {
 describe('changing view', () => {
   test('changes the page title', async () => {
     renderApp('/does/not/exist');
-    expect(document.title).toBe('Not found | Podcaster');
+    await waitFor(() => {
+      expect(document.title).toBe('Not found | Podcaster');
+    });
 
     await userEvent.click(homeLink());
 
@@ -40,6 +42,7 @@ describe('changing view', () => {
 
   test('moves the focus to the heading of the new view', async () => {
     renderApp('/does/not/exist');
+    await screen.findByRole('heading', { name: 'Not found' });
 
     await userEvent.click(homeLink());
 
@@ -102,14 +105,14 @@ describe('changing view', () => {
 });
 
 describe('navigation indicator', () => {
-  test('with the data in the cache it is shown for 300 ms, and the content does not wait for it', async () => {
-    const card = await returnToTheListFromSongExploder();
+  test('it is shown until 300 ms after the new view, even if it arrives at once', async () => {
+    renderApp('/');
+    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     holdTheClock();
 
-    await clickAtOnce(card);
+    fireEvent.click(card);
+    await untilShown('heading', 'Song Exploder');
 
-    expect(screen.getByRole('table')).toBeVisible();
-    expect(indicator()).toBeInTheDocument();
     pass(299);
     expect(indicator()).toBeInTheDocument();
     pass(1);
@@ -117,12 +120,15 @@ describe('navigation indicator', () => {
   });
 
   test('with several navigations in a row it is shown until 300 ms after the last one', async () => {
-    const card = await returnToTheListFromSongExploder();
+    renderApp('/');
+    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     holdTheClock();
 
-    await clickAtOnce(card);
+    fireEvent.click(card);
+    await untilShown('heading', 'Song Exploder');
     pass(200);
-    await clickAtOnce(screen.getByRole('link', { name: 'Hans Zimmer - Dune' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Hans Zimmer - Dune' }));
+    await untilShown('heading', 'Hans Zimmer - Dune');
 
     pass(299);
     expect(indicator()).toBeInTheDocument();
@@ -186,8 +192,9 @@ describe('navigation indicator', () => {
     });
   });
 
-  test('when the server has to give the new view, the previous one stays until it does', async () => {
+  test('while the server prepares the new view, the previous one stays', async () => {
     renderApp('/does/not/exist');
+    await screen.findByRole('heading', { name: 'Not found' });
     const answer = hold(topPodcastsUrl);
 
     await userEvent.click(homeLink());
@@ -203,7 +210,8 @@ describe('navigation indicator', () => {
   });
 
   test('a link to the view that is already open shows it, but does not move the focus', async () => {
-    await openSongExploderFromTheList();
+    renderApp('/podcast/788236947');
+    await screen.findByRole('table');
     const author = screen.getByRole('link', { name: 'Hrishikesh Hirway' });
 
     await userEvent.click(author);
@@ -212,27 +220,16 @@ describe('navigation indicator', () => {
     expect(author).toHaveFocus();
   });
 
-  test('opening the app in a view without data does not show it', () => {
-    renderApp('/does/not/exist');
+  test('opening the app does not show it', async () => {
+    renderApp('/podcast/788236947');
+    await screen.findByRole('table');
 
     expect(indicator()).not.toBeInTheDocument();
-  });
-
-  test('opening the app in a view that asks Apple for its data shows it until they arrive', async () => {
-    const answer = hold(topPodcastsUrl);
-    renderApp('/podcast/788236947');
-
-    expect(indicator()).toBeInTheDocument();
-
-    answer();
-    await waitFor(() => {
-      expect(indicator()).not.toBeInTheDocument();
-    });
   });
 });
 
 describe('announcing the load to screen readers', () => {
-  test('it is announced while the new view waits for Apple', async () => {
+  test('it is announced while the new view waits for the server', async () => {
     renderApp('/');
     const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     await waitFor(() => {
@@ -249,28 +246,6 @@ describe('announcing the load to screen readers', () => {
     await waitFor(() => {
       expect(announcement()).toBeEmptyDOMElement();
     });
-  });
-
-  test('it is also announced while the new view waits for the server', async () => {
-    renderApp('/does/not/exist');
-    const answer = hold(topPodcastsUrl);
-
-    await userEvent.click(homeLink());
-
-    expect(announcement()).toHaveTextContent(/^Loading$/);
-
-    answer();
-    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
-    expect(announcement()).toBeEmptyDOMElement();
-  });
-
-  test('with the data in the cache there is nothing to announce', async () => {
-    const card = await returnToTheListFromSongExploder();
-
-    await clickAtOnce(card);
-
-    expect(indicator()).toBeInTheDocument();
-    expect(announcement()).toBeEmptyDOMElement();
   });
 });
 
@@ -289,37 +264,16 @@ function announcement() {
   return within(screen.getByRole('banner')).getByRole('status');
 }
 
-/** Leaves the podcast in the cache, and the app without any navigation under way. */
-async function openSongExploderFromTheList() {
-  renderApp('/');
-  await userEvent.click(
-    await screen.findByRole('link', { name: /^Song Exploder/ }),
-  );
-  await screen.findByRole('table');
-  await waitFor(() => {
-    expect(indicator()).not.toBeInTheDocument();
-  });
-}
-
-/** The same, but back in the list. Returns the card that opens the podcast again. */
-async function returnToTheListFromSongExploder() {
-  await openSongExploderFromTheList();
-  await userEvent.click(homeLink());
-  // Until the list arrives, the podcast is still there, with a link of the same name.
-  await screen.findAllByRole('listitem');
-  const card = screen.getByRole('link', { name: /^Song Exploder/ });
-  await waitFor(() => {
-    expect(indicator()).not.toBeInTheDocument();
-  });
-  return card;
-}
-
-/** Clicks and lets the router change the view, without waiting for any time to pass. */
-async function clickAtOnce(element: HTMLElement) {
-  await act(() => {
-    fireEvent.click(element);
-    return Promise.resolve();
-  });
+/**
+ * Waits for a heading or a link while the clock is held, when `findByRole` cannot. Each `act` lets
+ * the pending requests go on, without any time passing for the app.
+ */
+async function untilShown(role: string, name: string) {
+  for (let turns = 0; turns < 1000; turns += 1) {
+    if (screen.queryByRole(role, { name })) return;
+    await act(() => Promise.resolve());
+  }
+  throw new Error(`The ${role} "${name}" does not appear`);
 }
 
 /** From here on, time only passes with `pass()`. */

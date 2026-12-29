@@ -1,5 +1,3 @@
-import { once } from 'node:events';
-import { createServer, type AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
 import { delay, http, HttpResponse, type RequestHandler } from 'msw';
 import type { Page } from '@playwright/test';
@@ -22,7 +20,10 @@ interface View {
   /** What is typed in the filter after opening the view. */
   filter?: string;
   responses?: RequestHandler[];
-  /** Whether an error is written to the console on purpose. */
+  /**
+   * Whether an error is written to the console on purpose. Chrome also writes it when the page
+   * answers with an error status, even if it is seen well.
+   */
   logsError?: boolean;
 }
 
@@ -128,18 +129,21 @@ const views: View[] = [
     path: '/podcast/788236947/episode/1000000000000',
     heading: 'Not found',
     content: 'See the top podcasts',
+    logsError: true,
   },
   {
     name: 'a podcast that does not exist',
     path: '/podcast/404',
     heading: 'Not found',
     content: 'See the top podcasts',
+    logsError: true,
   },
   {
     name: 'a page that does not exist',
     path: '/does/not/exist',
     heading: 'Not found',
     content: 'See the top podcasts',
+    logsError: true,
   },
 ];
 
@@ -210,14 +214,15 @@ for (const view of views) {
   });
 }
 
-test('a podcast that is loading has no violations of WCAG 2.2 AA', async ({
+test('a view that waits for the next one has no violations of WCAG 2.2 AA', async ({
   page,
   network,
 }) => {
   network.use(
     http.get(podcastDetailRequest('788236947'), () => delay('infinite')),
   );
-  await page.goto('/podcast/788236947');
+  await page.goto('/');
+  await page.getByRole('link', { name: /^Song Exploder/ }).click();
   await expect(page.getByRole('progressbar')).toBeVisible();
 
   const { violations } = await new AxeBuilder({ page })
@@ -260,7 +265,7 @@ test('the measure of the horizontal overflow notices an element 10 pixels wider 
 test('the keyboard reaches the links, shows the focus and navigates without reloading the document', async ({
   page,
 }) => {
-  await page.goto('/does/not/exist');
+  await page.goto('/podcast/788236947');
   let reloads = 0;
   page.on('domcontentloaded', () => (reloads += 1));
 
@@ -291,56 +296,23 @@ test('the content does not move sideways when the scrollbar appears', async ({
   expect(await title.boundingBox()).toEqual(before);
 });
 
-test('the connection with the API opens before the JavaScript runs, and the request for a podcast uses it', async ({
-  playwright,
-  baseURL,
-}) => {
-  // In the place of the API, a server that only counts its connections.
-  let connections = 0;
-  const api = createServer(() => (connections += 1)).listen(0, '127.0.0.1');
-  await once(api, 'listening');
-  const { port } = api.address() as AddressInfo;
-  // Chrome does not connect in advance in the incognito profiles of the other tests.
-  const context = await playwright.chromium.launchPersistentContext('', {
-    args: [
-      `--host-resolver-rules=MAP ${new URL(apiUrl).hostname}:443 127.0.0.1:${String(port)}`,
-    ],
-  });
-  const page = await context.newPage();
-  // With the list already in the browser, the detail of the podcast is the only request.
-  await page.addInitScript(() => {
-    const list = { version: 1, requestedAt: Date.now(), data: [] };
-    localStorage.setItem('podcaster:topPodcasts', JSON.stringify(list));
-  });
-  const requests: string[] = [];
-  page.on('request', (request) => requests.push(request.url()));
-  let runScript!: () => void;
-  const scriptHeld = new Promise<void>((resolve) => {
-    runScript = resolve;
-  });
-  await page.route('**/*.js', async (route) => {
-    await scriptHeld;
-    await route.continue();
-  });
+for (const path of [
+  '/',
+  '/podcast/788236947',
+  '/podcast/788236947/episode/1000806471007',
+]) {
+  test(`in ${path}, the browser does not ask Apple for anything, because the page arrives with its data`, async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
 
-  const requestsToTheApi = () =>
-    requests.filter((url) => url.startsWith(`${apiUrl}/`));
+    await page.goto(path, { waitUntil: 'networkidle' });
 
-  await page.goto(new URL('/podcast/788236947', baseURL).href, {
-    waitUntil: 'commit',
+    expect(requests).not.toHaveLength(0);
+    expect(requests.filter((url) => url.startsWith(apiUrl))).toEqual([]);
   });
-  await expect.poll(() => connections).toBe(1);
-  expect(requestsToTheApi()).toEqual([]);
-
-  runScript();
-  await expect.poll(requestsToTheApi).toHaveLength(1);
-  // Time for another connection, if the request could not use the open one.
-  await page.waitForTimeout(500);
-  expect(connections).toBe(1);
-
-  await context.close();
-  api.close();
-});
+}
 
 test('production serves its JavaScript minified', async ({ page }) => {
   const scripts: string[] = [];
