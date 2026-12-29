@@ -35,9 +35,31 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | Fase | Qué cambia | Se cierra cuando | Estado |
 |---|---|---|---|
 | 0 | La medición y el punto de partida | Se repite con un comando | Hecha |
-| 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | |
+| 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha en local, falta desplegarla |
 | 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | |
 | 3 | La caché de la CDN y la de los datos de Apple en el servidor | Con Apple caído se ven las páginas ya guardadas | |
 | 4 | Precarga, filtro en la URL y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos | |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
 | 6 | La comparación con `main`, en el README | | |
+
+### Lo que cuesta la fase 1
+
+La fase 1 es andamiaje, y por sí sola empeora un poco la carga: cada vista descarga 133 kB de JavaScript en vez de 101, porque el modo framework añade el suyo. Medido con `npm run lighthouse`, que usa las respuestas fijas de los tests, el LCP en móvil sube entre 65 y 190 ms. En la fase 2 tiene que bajar, porque el contenido deja de esperar al JavaScript, y parte de él, como DOMPurify, pasa al servidor.
+
+## Cómo está hecho
+
+| Archivo | Qué hace |
+|---|---|
+| [src/root.tsx](../src/root.tsx) | El documento HTML de todas las páginas. Sustituye a `index.html` |
+| [src/routes.ts](../src/routes.ts) | Las rutas |
+| [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `ui` |
+| [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor y calcula su CSP |
+| [src/ui/BrowserRoutes.tsx](../src/ui/BrowserRoutes.tsx) | Las rutas de `main`, que aún se pintan solo en el navegador. Desaparece al terminar la fase 2 |
+
+### Decisiones
+
+- **React Router 7 y no 8.** `@vercel/react-router`, la integración con Vercel, todavía no admite la 8. Sus paquetes van con la versión exacta, porque tienen que coincidir.
+- **La CSP lleva el hash de cada script, y no un nonce.** React Router escribe scripts dentro del HTML, y la CSP tiene que permitir esos y ningún otro. Un nonce tendría que cambiar en cada visita, y la CDN entrega la misma página a todos.
+- **En desarrollo no hay CSP**, porque el servidor de Vite escribe sus propios scripts y estilos. Los tests de navegador la comprueban con la build de producción.
+- **Un archivo que no existe en `/assets` responde 404** desde una ruta propia, y nadie lo guarda. Sin ella, la ruta comodín devolvería una página con estado 200.
+- **El servidor está en París (`cdg1`)**, por donde entran a Vercel las visitas desde España. Por defecto estaría en Estados Unidos.

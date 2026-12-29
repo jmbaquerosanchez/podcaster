@@ -1,6 +1,9 @@
 # Dependencies and what the tools generate
 node_modules/
 dist/
+build/
+.react-router/
+.vercel/
 *.tsbuildinfo
 test-results/
 playwright-report/

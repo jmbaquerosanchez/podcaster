@@ -1,32 +1,24 @@
-import { Route, Routes } from 'react-router';
+import type { ReactNode } from 'react';
 import styles from './App.module.css';
 import { Header } from './components/Header/Header';
-import { PodcastIdGuard } from './components/PodcastIdGuard/PodcastIdGuard';
 import { FilterProvider } from './contexts/FilterContext';
 import { NavigationProvider } from './contexts/NavigationContext';
 import { ViewFocusProvider } from './contexts/ViewFocusContext';
-import { EpisodeView } from './views/EpisodeView/EpisodeView';
-import { MainView } from './views/MainView/MainView';
-import { NotFoundView } from './views/NotFoundView/NotFoundView';
-import { PodcastView } from './views/PodcastView/PodcastView';
 
-export function App() {
+interface AppProps {
+  /** The view of the current route. */
+  children: ReactNode;
+}
+
+/** What surrounds every view, and stays when the view changes. */
+export function App({ children }: AppProps) {
   return (
     <NavigationProvider>
       <div className={styles.page}>
         <Header />
         <main>
           <ViewFocusProvider>
-            <FilterProvider>
-              <Routes>
-                <Route path="/" element={<MainView />} />
-                <Route path="/podcast/:podcastId" element={<PodcastIdGuard />}>
-                  <Route index element={<PodcastView />} />
-                  <Route path="episode/:episodeId" element={<EpisodeView />} />
-                </Route>
-                <Route path="*" element={<NotFoundView />} />
-              </Routes>
-            </FilterProvider>
+            <FilterProvider>{children}</FilterProvider>
           </ViewFocusProvider>
         </main>
       </div>

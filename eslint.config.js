@@ -50,6 +50,9 @@ const forbiddenLibraries = [
 export default defineConfig([
   globalIgnores([
     'dist',
+    'build',
+    '.react-router',
+    '.vercel',
     'playwright-report',
     'test-results',
     '.lighthouseci',
@@ -83,6 +86,7 @@ export default defineConfig([
         'domain',
         'data',
         'ui',
+        'routes',
         'observability',
         'test',
       ].map((type) => ({
@@ -91,7 +95,10 @@ export default defineConfig([
         partialMatch: false,
       })),
       'boundaries/files': [
-        { category: 'entry', pattern: 'src/main.tsx' },
+        {
+          category: 'entry',
+          pattern: ['src/root.tsx', 'src/routes.ts', 'src/entry.server.tsx'],
+        },
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
         { category: 'data-hook', pattern: 'src/data/use*.ts' },
       ],
@@ -129,13 +136,16 @@ export default defineConfig([
             },
             {
               from: [
-                { element: { types: ['data', 'ui', 'test'] } },
+                { element: { types: ['data', 'ui', 'routes', 'test'] } },
                 { file: { categories: ['entry', 'test'] } },
               ],
               allow: { to: { module: { origin: ['external', 'core'] } } },
             },
             {
-              from: { file: { categories: 'entry' } },
+              from: [
+                { file: { categories: 'entry' } },
+                { element: { type: 'routes' } },
+              ],
               allow: { to: { element: { type: 'ui' } } },
             },
             {
@@ -152,7 +162,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/{domain,ui}/**/*.{ts,tsx}'],
+    files: ['src/{domain,ui,routes}/**/*.{ts,tsx}'],
     // Without declaring them, the rule does not look inside window.fetch or self.fetch.
     languageOptions: { globals: { window: 'readonly', self: 'readonly' } },
     rules: {
@@ -201,6 +211,15 @@ export default defineConfig([
     },
   },
   {
+    // React Router reads the default export of these files.
+    files: [
+      'src/{root,entry.server}.tsx',
+      'src/routes.ts',
+      'src/routes/**/*.{ts,tsx}',
+    ],
+    rules: { 'no-restricted-exports': 'off' },
+  },
+  {
     files: ['src/**/index.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
@@ -213,7 +232,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/{domain,data,ui,observability}/**/*.{ts,tsx}'],
+    files: ['src/{domain,data,ui,routes,observability}/**/*.{ts,tsx}'],
     ignores: ['src/observability/report.ts', '**/*.test.{ts,tsx}'],
     rules: { 'no-console': 'error' },
   },

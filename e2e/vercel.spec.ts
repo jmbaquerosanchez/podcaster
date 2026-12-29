@@ -234,10 +234,13 @@ test.describe('the headers that complement the content security policy', () => {
   });
 });
 
-test('a missing asset is an error, not the main page', async ({ request }) => {
+test('a missing asset is an error that nobody keeps, not the main page', async ({
+  request,
+}) => {
   const response = await request.get('/assets/missing.js');
 
   expect(response.status()).toBe(404);
+  expect(response.headers()['cache-control']).toBe('no-store');
 });
 
 test('the browser keeps the files with a hash in their name for a year', async ({
@@ -256,8 +259,20 @@ test('the browser keeps the files with a hash in their name for a year', async (
   }
 });
 
-// The preview server sets its own header on the main page. A rule of vercel.json that covers too
-// much only shows on the icon.
+test('the CDN can keep the page, because every visit gets the same one', async ({
+  request,
+}) => {
+  const first = await request.get('/');
+  const second = await request.get('/');
+
+  expect(first.headers()['cache-control']).toContain('s-maxage=3600');
+  expect(first.headers()).not.toHaveProperty('set-cookie');
+  expect(await second.text()).toBe(await first.text());
+  expect(second.headers()['content-security-policy']).toBe(
+    first.headers()['content-security-policy'],
+  );
+});
+
 for (const path of ['/', '/favicon.svg']) {
   test(`the browser does not keep ${path}, which has no hash`, async ({
     request,
