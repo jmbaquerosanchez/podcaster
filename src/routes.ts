@@ -1,7 +1,8 @@
-import { route, type RouteConfig } from '@react-router/dev/routes';
+import { index, route, type RouteConfig } from '@react-router/dev/routes';
 
 export default [
   route('assets/*', 'routes/missingAsset.ts'),
-  // With the question mark, it also matches the main page.
-  route('*?', 'routes/browserOnly.tsx'),
+  // Apart from the others, which do not match it. The '*?' that would match both fails in Vercel.
+  index('routes/main.tsx'),
+  route('*', 'routes/browserOnly.tsx'),
 ] satisfies RouteConfig;

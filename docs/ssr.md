@@ -64,7 +64,7 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 | [src/routes.ts](../src/routes.ts) | Las rutas |
 | [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `ui` |
 | [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor y calcula su CSP |
-| [src/ui/BrowserRoutes.tsx](../src/ui/BrowserRoutes.tsx) | Las rutas de `main`, que aún se pintan solo en el navegador. Desaparece al terminar la fase 2 |
+| [src/ui/BrowserRoutes.tsx](../src/ui/BrowserRoutes.tsx) | Las rutas de `main` menos la del listado (`/`), que ya tiene la suya. Desaparece al terminar la fase 2 |
 
 ### Decisiones
 
