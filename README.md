@@ -1,5 +1,7 @@
 # Podcaster
 
+> **Esta es la rama `ssr`**, una alternativa a la app de `main` con renderizado en el servidor. Está a medio hacer, y este README todavía describe `main`. Qué cambia y por qué está en [docs/ssr.md](docs/ssr.md).
+
 Aplicación web para explorar los 100 podcasts musicales más populares de Apple y escuchar sus episodios. Es una prueba técnica de front-end: una SPA en React y TypeScript, con componentes y CSS propios, que se adapta a móvil y tiene como objetivo WCAG 2.2 AA.
 
 - **La app desplegada**: <https://podcaster-tau.vercel.app>, para probarla sin instalar nada.

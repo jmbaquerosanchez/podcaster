@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { paths } from './config.js';
+import { median } from './median.js';
 
 // Prints the scores as a Markdown table, for the summary of the CI job.
 
@@ -9,11 +10,6 @@ interface Run {
 }
 
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
-
-function median(scores: number[]) {
-  const sorted = scores.toSorted((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
 
 function printRow(cells: (string | number)[]) {
   console.log(`| ${cells.join(' | ')} |`);

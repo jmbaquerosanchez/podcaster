@@ -3,6 +3,9 @@ import { mergeConfig, type Plugin } from 'vite';
 import { apiUrl, handlers, imagesUrl } from '../src/test/handlers';
 import viteConfig from '../vite.config';
 
+// Apart from build, so that `npm run preview` never serves this one. react-router.config.ts reads it.
+process.env.BUILD_DIRECTORY = '.lighthouseci/build';
+
 /**
  * Builds and serves the app for Lighthouse like in production, but with the fixed responses of the
  * tests instead of the API, so that a failure of the API does not block a PR.
@@ -11,8 +14,6 @@ export default mergeConfig(viteConfig, {
   define: {
     'import.meta.env.VITE_API_URL': JSON.stringify(fixed(apiUrl)),
   },
-  // Apart from dist, so that `npm run preview` never serves this build.
-  build: { outDir: '.lighthouseci/dist' },
   plugins: [fixedResponses()],
 });
 

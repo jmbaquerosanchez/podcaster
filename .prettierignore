@@ -1,5 +1,8 @@
 # Generated
 dist
+build
+.react-router
+.vercel
 playwright-report
 test-results
 package-lock.json

@@ -1,6 +1,6 @@
 # Convenciones de código
 
-Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las librerías de las que prescinde el proyecto, sin `export default`, sin `index.ts`, `test` en vez de `it` y `console` solo en `src/observability/report.ts`. Aquí están las demás. Algunas también se comprueban solas, y lo dicen: las de CSS, con Stylelint, y que toda vista lleve test.
+Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las librerías de las que prescinde el proyecto, sin `export default` salvo donde lo lee React Router, sin `index.ts`, `test` en vez de `it` y `console` solo en `src/observability/report.ts`. Aquí están las demás. Algunas también se comprueban solas, y lo dicen: las de CSS, con Stylelint, y que toda vista lleve test.
 
 ## Idiomas
 

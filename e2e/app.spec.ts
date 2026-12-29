@@ -337,9 +337,7 @@ test('the connection with the API opens before the JavaScript runs, and the requ
   api.close();
 });
 
-test('production serves a single JavaScript file, minified', async ({
-  page,
-}) => {
+test('production serves its JavaScript minified', async ({ page }) => {
   const scripts: string[] = [];
   page.on('response', async (response) => {
     if (response.request().resourceType() === 'script') {
@@ -349,7 +347,7 @@ test('production serves a single JavaScript file, minified', async ({
 
   await page.goto('/', { waitUntil: 'networkidle' });
 
-  expect(scripts).toHaveLength(1);
+  expect(scripts).not.toHaveLength(0);
   // Not minified, React alone takes more than 10,000 lines.
   expect(scripts.join().split('\n').length).toBeLessThan(100);
 });
