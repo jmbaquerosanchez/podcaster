@@ -5,6 +5,7 @@ import {
   useParams,
   type HeadersArgs,
   type LoaderFunctionArgs,
+  type ShouldRevalidateFunctionArgs,
 } from 'react-router';
 import { loadPodcastDetail } from '../data/podcastDetail.server';
 import { EpisodeView } from '../ui/views/EpisodeView/EpisodeView';
@@ -21,7 +22,10 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   const result = await loadPodcastDetail(podcastId, request.signal);
 
   if (result.status === 'error') {
-    return data(result, { status: 500, headers: cachePolicy.never });
+    // If it were returned, the browser would take it as the data of the podcast, and would not ask
+    // for them again.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- How React Router gives a status to an error
+    throw data(null, { status: 500, headers: cachePolicy.never });
   }
   if (
     result.status === 'notFound' ||
@@ -39,7 +43,15 @@ export function headers({ loaderHeaders }: HeadersArgs) {
   return loaderHeaders;
 }
 
-/** When the browser asks for the data and they do not even arrive: without a connection, for one. */
+/** From a podcast to its episodes and back, the browser already has all the data. */
+export function shouldRevalidate({
+  currentParams,
+  nextParams,
+}: ShouldRevalidateFunctionArgs) {
+  return currentParams.podcastId !== nextParams.podcastId;
+}
+
+/** When Apple fails, or when the data do not even arrive: without a connection, for one. */
 export function ErrorBoundary() {
   const { episodeId } = useParams();
   return episodeId === undefined ? (
@@ -58,7 +70,7 @@ export default function PodcastDetail() {
     <Outlet
       // If the podcast changes, its views start over with the new one.
       key={podcastId}
-      context={result.status === 'success' ? result.data : undefined}
+      context={result.data}
     />
   );
 }

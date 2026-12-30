@@ -89,19 +89,24 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('opening it from its podcast without a connection', () => {
-  // Chrome writes the failed request to the console.
+  // Chrome writes to the console that it cannot get the audio.
   test.use({ cleanConsole: false });
 
-  test('shows the sentence', async ({ page }) => {
+  test('shows it, because everything came with the podcast', async ({
+    page,
+    context,
+  }) => {
+    const episodeView = page.waitForResponse(/\/assets\/episode-/);
     await page.goto('/podcast/788236947');
-    await page.route('**/*.data', (route) => route.abort());
+    await (await episodeView).finished();
+    await context.setOffline(true);
 
     await page.getByRole('link', { name: 'Hans Zimmer - Dune' }).click();
 
-    await expect(page.getByRole('alert')).toHaveText(
-      'Something went wrong. Please try again later.',
-    );
-    await expect(page.getByRole('heading', { name: 'Episode' })).toBeFocused();
+    await expect(
+      page.getByRole('heading', { name: 'Hans Zimmer - Dune' }),
+    ).toBeFocused();
+    await expect(page.getByText(/^Dune Part 3 comes out/)).toBeVisible();
   });
 });
 

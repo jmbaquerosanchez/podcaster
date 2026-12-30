@@ -4,6 +4,6 @@ import { EpisodeView } from '../ui/views/EpisodeView/EpisodeView';
 
 export default function Episode() {
   const { episodeId = '' } = useParams();
-  const detail = useOutletContext<PodcastDetail | undefined>();
+  const detail = useOutletContext<PodcastDetail>();
   return <EpisodeView detail={detail} episodeId={episodeId} />;
 }

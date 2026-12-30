@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { http, HttpResponse } from 'msw';
 import songExploder from '../src/test/apple/songExploder.json' with { type: 'json' };
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
-import { topPodcastsUrl } from '../src/test/handlers';
+import { podcastDetailRequest, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 test('the sidebar is next to the episodes on desktop and above them on a mobile', async ({
@@ -77,6 +77,57 @@ test('jumping in the history from one podcast to another shows the other one', a
   await expect(page.getByRole('table')).toContainText(
     'Autumn 2015 season podcast',
   );
+});
+
+test('between a podcast and its episodes nothing is asked for', async ({
+  page,
+}) => {
+  const episodeView = page.waitForResponse(/\/assets\/episode-/);
+  await page.goto('/podcast/788236947');
+  await (await episodeView).finished();
+  const heading = page.getByRole('heading', { level: 1 });
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (/\.(data|js)$/.test(pathname)) asked.push(pathname);
+  });
+
+  await page.getByRole('link', { name: 'Hans Zimmer - Dune' }).click();
+  await expect(heading).toHaveText('Hans Zimmer - Dune');
+  await page.getByRole('link', { name: 'Hrishikesh Hirway' }).click();
+  await expect(heading).toHaveText('Song Exploder');
+  await page.goBack();
+  await expect(heading).toHaveText('Hans Zimmer - Dune');
+
+  expect(asked).toEqual([]);
+});
+
+test.describe('after an error', () => {
+  // Chrome writes the page with a 500 to the console, and the server its error.
+  test.use({ cleanConsole: false });
+
+  test('going back from an episode asks for its podcast again', async ({
+    page,
+    network,
+  }) => {
+    let fails = false;
+    network.use(
+      http.get(podcastDetailRequest('788236947'), () =>
+        fails ? HttpResponse.json({}, { status: 503 }) : undefined,
+      ),
+    );
+    await page.goto('/podcast/788236947');
+    await page.getByRole('link', { name: 'Hans Zimmer - Dune' }).click();
+    await expect(page).toHaveURL(/\/episode\//);
+    fails = true;
+    await page.reload();
+    await expect(page.getByRole('alert')).toBeVisible();
+    fails = false;
+
+    await page.goBack();
+
+    await expect(page.getByRole('table')).toBeVisible();
+  });
 });
 
 test.describe('without JavaScript', () => {

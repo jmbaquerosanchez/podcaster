@@ -28,10 +28,16 @@ export function EpisodeTable({ detail }: EpisodeTableProps) {
         </tr>
       </thead>
       <tbody>
-        {episodes.map(({ id, title, publishedAt, duration }) => (
+        {episodes.map(({ id, title, publishedAt, duration }, index) => (
           <tr key={id}>
             <td className={styles.title}>
-              <Link to={`/podcast/${podcast.id}/episode/${id}`}>{title}</Link>
+              <Link
+                to={`/podcast/${podcast.id}/episode/${id}`}
+                // Downloads beforehand the code of the view, which is the same for all of them.
+                prefetch={index === 0 ? 'render' : 'none'}
+              >
+                {title}
+              </Link>
             </td>
             <td className={styles.date}>
               <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
