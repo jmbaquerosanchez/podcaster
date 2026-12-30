@@ -141,6 +141,32 @@ test('what is typed in the filter before the JavaScript arrives is applied when 
   await expect(field).toHaveValue('tiesto');
 });
 
+test('scrolling while the page becomes interactive is not undone', async ({
+  page,
+}) => {
+  // A little in each frame from the beginning, as a user would do.
+  await page.addInitScript(() => {
+    const jumps: { from: number; to: number }[] = [];
+    let last = 0;
+    const scroll = () => {
+      if (window.scrollY < last) jumps.push({ from: last, to: window.scrollY });
+      window.scrollBy(0, 10);
+      last = window.scrollY;
+      requestAnimationFrame(scroll);
+    };
+    requestAnimationFrame(scroll);
+    Object.assign(window, { jumps });
+  });
+
+  await page.goto('/');
+  // The view changes without reloading, so the page was already interactive.
+  await page.waitForTimeout(500);
+
+  expect(
+    await page.evaluate(() => (window as unknown as { jumps: unknown }).jumps),
+  ).toEqual([]);
+});
+
 test.describe('coming back to the list', () => {
   test('nothing is asked for during five minutes', async ({ page }) => {
     await page.clock.install();
