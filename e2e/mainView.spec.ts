@@ -197,21 +197,26 @@ test.describe('coming back to the list', () => {
     // Chrome writes the page with a 500 to the console, and the server its error.
     test.use({ cleanConsole: false });
 
-    test('the list is asked for again', async ({ page, network }) => {
-      let fails = true;
-      network.use(
-        http.get(topPodcastsUrl, () =>
-          fails ? HttpResponse.json({}, { status: 503 }) : undefined,
-        ),
-      );
-      await page.goto('/');
-      await expect(page.getByRole('alert')).toBeVisible();
-      fails = false;
+    for (const path of ['/', '/?q=tiesto']) {
+      test(`in ${path}, the link of the header asks for the list again`, async ({
+        page,
+        network,
+      }) => {
+        let fails = true;
+        network.use(
+          http.get(topPodcastsUrl, () =>
+            fails ? HttpResponse.json({}, { status: 503 }) : undefined,
+          ),
+        );
+        await page.goto(path);
+        await expect(page.getByRole('alert')).toBeVisible();
+        fails = false;
 
-      await page.getByRole('link', { name: 'Podcaster' }).click();
+        await page.getByRole('link', { name: 'Podcaster' }).click();
 
-      await expect(page.getByRole('listitem')).toHaveCount(100);
-    });
+        await expect(page.getByRole('listitem')).toHaveCount(100);
+      });
+    }
   });
 });
 
@@ -268,16 +273,73 @@ test('the field stays in place when the number of podcasts changes', async ({
   expect(await field.boundingBox()).toEqual(before);
 });
 
-test('reloading empties the filter', async ({ page }) => {
-  await page.goto('/');
-  const field = page.getByRole('searchbox');
-  await field.fill('tiesto');
-  await expect(page.getByRole('listitem')).toHaveCount(1);
+test.describe('the filter is in the URL', () => {
+  test('it survives reloading, and coming back from a podcast', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const field = page.getByRole('searchbox');
+    const cards = page.getByRole('listitem');
+    await field.fill('song expl');
+    await expect(page).toHaveURL('/?q=song+expl');
 
-  await page.reload();
+    await page.reload();
+    await expect(cards).toHaveCount(1);
+    await expect(field).toHaveValue('song expl');
 
-  await expect(page.getByRole('listitem')).toHaveCount(100);
-  await expect(field).toHaveValue('');
+    await cards.getByRole('link').click();
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.goBack();
+    await expect(cards).toHaveCount(1);
+    await expect(field).toHaveValue('song expl');
+  });
+
+  test('changing it asks the server for nothing, and going back does not go letter by letter', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/podcast/788236947');
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+    const field = page.getByRole('searchbox');
+    const cards = page.getByRole('listitem');
+    await expect(cards).toHaveCount(100);
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'fetch') asked.push(request.url());
+    });
+    // Also when the list is old enough to be asked for again on coming back to it.
+    await page.clock.fastForward('05:01');
+
+    await field.pressSequentially('tiesto');
+    await expect(page).toHaveURL('/?q=tiesto');
+    await expect(cards).toHaveCount(1);
+    await field.clear();
+    await expect(page).toHaveURL('/');
+    await expect(cards).toHaveCount(100);
+    expect(asked).toEqual([]);
+
+    await page.goBack();
+    await expect(page).toHaveURL('/podcast/788236947');
+  });
+
+  test('typing fast, or in the middle of the text, loses no letters', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const field = page.getByRole('searchbox');
+    await expect(page.getByRole('listitem')).toHaveCount(100);
+    await field.focus();
+
+    // All in one go, without waiting for the page between a letter and the next one.
+    await page.keyboard.type('song exer');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('plod');
+
+    await expect(field).toHaveValue('song exploder');
+    await expect(page).toHaveURL('/?q=song+exploder');
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+  });
 });
 
 async function cardBoxes(page: Page) {

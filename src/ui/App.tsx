@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './App.module.css';
 import { Header } from './components/Header/Header';
-import { FilterProvider } from './contexts/FilterContext';
 import { ViewFocusProvider } from './contexts/ViewFocusContext';
 
 interface AppProps {
@@ -15,9 +14,7 @@ export function App({ children }: AppProps) {
     <div className={styles.page}>
       <Header />
       <ViewFocusProvider>
-        <main>
-          <FilterProvider>{children}</FilterProvider>
-        </main>
+        <main>{children}</main>
       </ViewFocusProvider>
     </div>
   );
