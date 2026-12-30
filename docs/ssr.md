@@ -38,7 +38,7 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha |
 | 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | Hecha |
 | 3 | Las cachés: qué se ve con Apple caído y cuánto pesan los datos | Con Apple caído se ven las páginas ya guardadas | Hecha |
-| 4 | Precarga, filtro en la URL, listado en memoria y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
+| 4 | Precarga, filtro en la URL, listado en memoria y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | En marcha: hechas la vuelta atrás y el listado en memoria |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
 | 6 | La comparación con `main`, en el README | | |
 
@@ -58,7 +58,7 @@ Desplegada, la fase 1 quedó igual que `main` en LCP. Medido el 29 de diciembre 
 
 - **El HTML llega con las 100 tarjetas.** El navegador ya no pide el listado a Apple ni pinta un esqueleto. Sin JavaScript se lee entero; lo que no funciona es el filtro.
 - **Si Apple falla**, la página llega con su título y la frase de error, con estado 500 y sin que nadie la guarde.
-- **Al volver al listado desde otra vista**, el navegador pide los datos al servidor. Hasta que llegan, la vista anterior sigue en pantalla, con el indicador en marcha y «Loading» para los lectores de pantalla. Si no hay conexión, aparece la frase de error.
+- **Al volver al listado desde otra vista**, el navegador pide los datos al servidor. Desde la fase 4, solo si los que tiene son de hace más de 5 minutos. Hasta que llegan, la vista anterior sigue en pantalla, con el indicador en marcha y «Loading» para los lectores de pantalla. Si no hay conexión, aparece la frase de error.
 - **Las 24 horas en `localStorage` desaparecen**, y con podcast y episodio también. De no pedir los datos cada vez se encarga la CDN.
 - **Lo que se escribe en el filtro antes de que llegue el JavaScript se aplica después.** Con SSR el campo ya está en la página, y React no se entera por su cuenta de lo que tiene escrito.
 
@@ -107,10 +107,10 @@ Comprobado en Vercel el 30 de diciembre de 2026, con una rama de prueba que simu
 
 ### La vuelta atrás en la fase 4
 
-En `main`, toda vista empieza desde arriba y con el foco en su título, también al volver atrás. Aquí seguirá siendo así al pulsar un enlace, pero con los botones Atrás y Adelante del navegador:
+En `main`, toda vista empieza desde arriba y con el foco en su título, también al volver atrás. Aquí sigue siendo así al pulsar un enlace, pero con los botones Atrás y Adelante del navegador:
 
 - La vista aparece en la posición en la que estaba.
-- El foco va al enlace que se abrió, para que coincida con lo que se ve. Si ya no está, la vista empieza desde arriba y con el foco en el título.
+- El foco va al enlace que se abrió, para que coincida con lo que se ve. Si ya no está, o si desde esa vista no se abrió ninguno, la vista empieza desde arriba y con el foco en el título.
 - Se anuncia el nombre de la vista, porque el foco ya no pasa por el título.
 
 Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a mano con un lector de pantalla, y si no se oye bien, se queda el comportamiento de `main`.
@@ -139,7 +139,7 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 - **El servidor espera a Apple 5 segundos como mucho.** Sin un límite, si Apple no contesta, el usuario mira una página en blanco hasta que Vercel corta la función. Al pasarse, sale la vista de error con un 500 que nadie guarda.
 - **La CDN guarda un 404 cinco minutos**, y no una hora como lo demás. Basta para que muchas visitas seguidas a un enlace roto le cuesten a Apple una sola petición, y un episodio recién publicado no sale como inexistente durante horas. Pasado ese tiempo la CDN vuelve a preguntar antes de responder, sin enseñar la copia vieja mientras tanto.
 - **Los datos se envían como `text/plain`.** React Router los manda como `text/x-script`, un tipo que Vercel no comprime. El navegador los lee igual, porque no mira el tipo.
-- **El navegador no guarda los datos con `max-age`.** Ese tiempo cuenta desde que el servidor generó la copia, y no desde que llega: con 5 minutos, una copia que ya lleva 20 en la CDN llega caducada. Con más tiempo, después de un despliegue podría haber datos viejos con código nuevo. En la fase 4, el listado se guardará en la memoria de la página, que se vacía al recargar.
+- **El navegador no guarda los datos con `max-age`.** Ese tiempo cuenta desde que el servidor generó la copia, y no desde que llega: con 5 minutos, una copia que ya lleva 20 en la CDN llega caducada. Con más tiempo, después de un despliegue podría haber datos viejos con código nuevo. Por eso el listado se guarda 5 minutos en la memoria de la página, que se vacía al recargar ([src/routes/main.tsx](../src/routes/main.tsx)). Un podcast no se guarda así, porque React Router no precarga los datos de una ruta que lo hace.
 - **No hay una caché de los datos de Apple en el servidor.** Solo ayudaría a quien abre una página que la CDN no tiene, que ya responde en menos de un segundo, y habría que mantenerla dentro de los límites del plan gratuito de Vercel. Se volverá a mirar si Apple empieza a rechazar peticiones, por ejemplo cuando los buscadores recorran todos los episodios.
 - **`sanitize-html` en lugar de DOMPurify**, que en Node necesita simular un navegador. Se probaron los dos con los casos de los tests y con 1133 descripciones reales, que hoy llegan todas sin etiquetas, y dan el mismo resultado. El HTML se limpia antes de salir del servidor, así que el navegador no descarga ninguna librería para eso.
 - **Las librerías del servidor van dentro de su build**, salvo React y React Router. `sanitize-html` carga otra librería de una forma que Node permite y Vercel no, y la primera versión publicada con ella no arrancaba: todas las páginas daban 500. Los tests del servidor se ejecutan ahora con esa misma restricción.
