@@ -36,7 +36,7 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 |---|---|---|---|
 | 0 | La medición y el punto de partida | Se repite con un comando | Hecha |
 | 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha |
-| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | El listado, hecho. Podcast y episodio, hechos en local. Falta borrar lo que sobra |
+| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | Hecha |
 | 3 | La caché de la CDN y la de los datos de Apple en el servidor | Con Apple caído se ven las páginas ya guardadas | |
 | 4 | Precarga, filtro en la URL y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
@@ -59,7 +59,7 @@ Desplegada, la fase 1 quedó igual que `main` en LCP. Medido el 29 de diciembre 
 - **El HTML llega con las 100 tarjetas.** El navegador ya no pide el listado a Apple ni pinta un esqueleto. Sin JavaScript se lee entero; lo que no funciona es el filtro.
 - **Si Apple falla**, la página llega con su título y la frase de error, con estado 500 y sin que nadie la guarde.
 - **Al volver al listado desde otra vista**, el navegador pide los datos al servidor. Hasta que llegan, la vista anterior sigue en pantalla, con el indicador en marcha y «Loading» para los lectores de pantalla. Si no hay conexión, aparece la frase de error.
-- **Las 24 horas en `localStorage` ya no se aplican al listado.** De no pedirlo cada vez se encarga la CDN.
+- **Las 24 horas en `localStorage` desaparecen**, y con podcast y episodio también. De no pedir los datos cada vez se encarga la CDN.
 - **Lo que se escribe en el filtro antes de que llegue el JavaScript se aplica después.** Con SSR el campo ya está en la página, y React no se entera por su cuenta de lo que tiene escrito.
 
 Medido en Vercel el 29 de diciembre de 2026, en móvil y con la mediana de tres pasadas. `main` y esta versión se midieron seguidas:
@@ -82,15 +82,15 @@ El listado ya cumple la meta de 2 segundos. Podcast y episodio siguen como en la
 - **Al cambiar de vista, los datos se piden al servidor**, también de un podcast a su episodio, que en `main` era inmediato. La fase 4 lo evita.
 - **En móvil queda un hueco de una línea debajo de una descripción corta.** Es el sitio del botón «Show more»: el servidor no puede saber si hará falta, y si apareciera después movería los episodios.
 
-Medido en local con `npm run lighthouse`, en móvil y con las respuestas fijas de los tests. «Antes» es con solo el listado en el servidor:
+Medido en Vercel el 30 de diciembre de 2026, en móvil y con la mediana de tres pasadas. `main` y esta versión se midieron seguidas:
 
-| Vista | LCP antes | LCP ahora | Nota antes | Nota ahora | JS antes | JS ahora |
+| Vista | LCP `main` | LCP ahora | Nota `main` | Nota ahora | JS `main` | JS ahora |
 |---|---|---|---|---|---|---|
-| Listado | 1364 ms | 1357 ms | 100 | 100 | 114 kB | 116 kB |
-| Podcast | 2615 ms | 1137 ms | 97 | 100 | 132 kB | 116 kB |
-| Episodio | 3508 ms | 910 ms | 91 | 100 | 132 kB | 116 kB |
+| Listado | 3068 ms | 1853 ms | 94 | 99 | 103 kB | 116 kB |
+| Podcast | 2704 ms | 1577 ms | 96 | 100 | 103 kB | 116 kB |
+| Episodio | 2996 ms | 953 ms | 95 | 100 | 103 kB | 116 kB |
 
-Falta confirmarlo en Vercel, con las portadas reales, donde los tiempos salen algo más altos.
+Las tres vistas cumplen la meta de 2 segundos. En el episodio, lo más grande que se ve es su texto, que ya viene en el HTML; en las otras dos es una portada, que hay que descargar aparte.
 
 ### La vuelta atrás en la fase 4
 
@@ -119,6 +119,7 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 
 - **React Router 7 y no 8.** `@vercel/react-router`, la integración con Vercel, todavía no admite la 8. Sus paquetes van con la versión exacta, porque tienen que coincidir.
 - **La CSP lleva el hash de cada script, y no un nonce.** React Router escribe scripts dentro del HTML, y la CSP tiene que permitir esos y ningún otro. Un nonce tendría que cambiar en cada visita, y la CDN entrega la misma página a todos. El que aparece en `entry.server.tsx` no sale del servidor: marca los scripts de React Router para saber cuáles llevan hash, y se borra antes de responder.
+- **El navegador no puede pedir datos a Apple.** Solo lo hace el servidor, así que la CSP solo deja al navegador pedir datos a la propia app.
 - **En desarrollo no hay CSP**, porque el servidor de Vite escribe sus propios scripts y estilos. Los tests de navegador la comprueban con la build de producción.
 - **Un archivo que no existe en `/assets` responde 404** desde una ruta propia, y nadie lo guarda. Sin ella, la ruta comodín devolvería una página con estado 200.
 - **El `loader` devuelve el error en vez de lanzarlo.** Así la página conserva su título y su cabecera, y es la ruta la que decide el estado y la caché.

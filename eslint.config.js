@@ -5,7 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-const outsideData = 'Only the data layer reaches the network and the storage.';
+const outsideData =
+  'Only the data layer reaches the network, and nothing is saved in the browser.';
 
 /**
  * The libraries that the project does without. The rule marks the restriction more than it
@@ -100,7 +101,6 @@ export default defineConfig([
           pattern: ['src/root.tsx', 'src/routes.ts', 'src/entry.server.tsx'],
         },
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
-        { category: 'data-hook', pattern: 'src/data/use*.ts' },
         { category: 'data-server', pattern: 'src/data/*.server.ts' },
       ],
     },
@@ -128,10 +128,6 @@ export default defineConfig([
                 to: [
                   { element: { type: 'domain' } },
                   { element: { type: 'observability' } },
-                  {
-                    element: { type: 'data' },
-                    file: { categories: 'data-hook' },
-                  },
                 ],
               },
             },

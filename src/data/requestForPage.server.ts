@@ -1,5 +1,7 @@
 import { reportError } from '../observability/report';
-import type { Result } from './result';
+
+/** The data can only be read when they have arrived. */
+type Result<T> = { status: 'success'; data: T } | { status: 'error' };
 
 /**
  * How long the server waits for Apple, in milliseconds. Without a limit, if Apple did not answer,
@@ -14,7 +16,7 @@ const longestWait = 5000;
 export async function requestForPage<T>(
   request: (signal: AbortSignal) => Promise<T>,
   visit: AbortSignal,
-): Promise<Exclude<Result<T>, { status: 'loading' }>> {
+): Promise<Result<T>> {
   try {
     const signal = AbortSignal.any([visit, AbortSignal.timeout(longestWait)]);
     return { status: 'success', data: await request(signal) };

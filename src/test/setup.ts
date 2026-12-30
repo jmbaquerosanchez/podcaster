@@ -18,8 +18,7 @@ globalThis.ResizeObserver = class implements ResizeObserver {
 };
 
 beforeEach(() => {
-  // Each test is a first visit, today, even if the previous one saved data or changed the date.
-  localStorage.clear();
+  // Time goes by in each test, even if the previous one stopped it.
   vi.useRealTimers();
 });
 

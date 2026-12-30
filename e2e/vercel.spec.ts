@@ -99,14 +99,19 @@ test.describe('content security policy', () => {
       });
     }
 
-    test('a request for data to another site', async ({ page }) => {
-      await page.goto('/');
+    for (const [site, url] of [
+      ['another site', 'https://example.com/'],
+      ['Apple, which only the server asks', apiUrl],
+    ] as const) {
+      test(`a request for data to ${site}`, async ({ page }) => {
+        await page.goto('/');
 
-      // If the policy let it out, the network guard would fail the test.
-      const request = page.evaluate(() => fetch('https://example.com/'));
+        // If the policy let it out, the network guard would fail the test.
+        const request = page.evaluate((url) => fetch(url), url);
 
-      await expect(request).rejects.toThrow('Failed to fetch');
-    });
+        await expect(request).rejects.toThrow('Failed to fetch');
+      });
+    }
 
     test('another site that embeds the app', async ({
       page,
@@ -129,19 +134,6 @@ test.describe('content security policy', () => {
       expect(request.url()).toBe(appUrl);
       expect(request.failure()?.errorText).toBe('net::ERR_BLOCKED_BY_RESPONSE');
     });
-  });
-
-  test('requests for data reach the API', async ({ page, network }) => {
-    const url = `${apiUrl}/data`;
-    network.use(http.get(url, () => HttpResponse.json({ id: 42 })));
-    await page.goto('/');
-
-    const body = await page.evaluate(
-      async (url) => (await fetch(url)).json() as Promise<unknown>,
-      url,
-    );
-
-    expect(body).toEqual({ id: 42 });
   });
 
   test('images load from any site with HTTPS', async ({ page, network }) => {

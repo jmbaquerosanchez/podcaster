@@ -52,7 +52,7 @@ function contentSecurityPolicy(scripts: string[]) {
     "default-src 'none'",
     ["script-src 'self'", ...scripts].join(' '),
     "style-src 'self'",
-    "connect-src 'self' https://itunes.apple.com",
+    "connect-src 'self'",
     "img-src 'self' https:",
     "media-src 'self' https:",
     "base-uri 'none'",

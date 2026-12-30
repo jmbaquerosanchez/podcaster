@@ -1,6 +1,3 @@
-/** How many podcasts the list has. */
-export const listLength = 100;
-
 export interface Podcast {
   id: string;
   title: string;

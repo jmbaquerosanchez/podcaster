@@ -41,8 +41,8 @@ export function lighthouseConfig(profile, level) {
             // it as a folder of the repo.
             '--user-data-dir=.lighthouseci/chrome',
           ].join(' '),
-          // The three runs share that profile. By default Lighthouse keeps localStorage, so the
-          // second one would not be a first visit.
+          // The three runs share that profile. By default Lighthouse keeps localStorage, where
+          // the version in main saves its data, so the second one would not be a first visit.
           clearStorageTypes: ['all'],
         },
       },
