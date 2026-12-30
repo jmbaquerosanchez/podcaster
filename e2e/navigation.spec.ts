@@ -1,12 +1,11 @@
-import type { Page } from '@playwright/test';
-import { delay, http } from 'msw';
+import type { Locator, Page } from '@playwright/test';
+import { delay, http, HttpResponse } from 'msw';
+import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
 import { podcastDetailRequest, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 test.describe('changing view', () => {
-  test('the new view is seen from the top, also when going back and forward', async ({
-    page,
-  }) => {
+  test('the view that a link opens is seen from the top', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('listitem')).toHaveCount(100);
     await scrollToTheEnd(page);
@@ -14,12 +13,8 @@ test.describe('changing view', () => {
     await expectFromTheTop(page, 'Song Exploder');
 
     await scrollToTheEnd(page);
-    await page.goBack();
+    await page.getByRole('link', { name: 'Podcaster' }).click();
     await expectFromTheTop(page, 'Top music podcasts');
-
-    await scrollToTheEnd(page);
-    await page.goForward();
-    await expectFromTheTop(page, 'Song Exploder');
   });
 
   test('the new view is seen from the top even if its heading does not fit on the screen', async ({
@@ -31,6 +26,95 @@ test.describe('changing view', () => {
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
 
     await expectFromTheTop(page, 'Song Exploder');
+  });
+});
+
+test.describe('going back and forward', () => {
+  test('each view is where it was, with the focus on the link that was opened', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const card = page.getByRole('link', { name: /^Song Exploder/ });
+    const { list, podcast } = await openAnEpisode(page, card);
+
+    await page.goBack();
+    await expect(podcast.link).toBeFocused();
+    await expect.poll(() => scrolled(page)).toBe(podcast.position);
+
+    await page.goBack();
+    await expect(card).toBeFocused();
+    await expect.poll(() => scrolled(page)).toBe(list.position);
+
+    await page.goForward();
+    await expect(podcast.link).toBeFocused();
+    await expect.poll(() => scrolled(page)).toBe(podcast.position);
+  });
+
+  test('two views at once, it is also where it was', async ({ page }) => {
+    await page.goto('/');
+    const card = page.getByRole('link', { name: /^Song Exploder/ });
+    const { list } = await openAnEpisode(page, card);
+
+    await page.evaluate(() => {
+      history.go(-2);
+    });
+
+    await expect(card).toBeFocused();
+    await expect.poll(() => scrolled(page)).toBe(list.position);
+  });
+
+  test('the name of the view is announced, because the focus is not on its heading', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expectFromTheTop(page, 'Song Exploder');
+    const announcement = page.getByRole('status').last();
+    await expect(announcement).toBeEmpty();
+
+    await page.goBack();
+
+    await expect(announcement).toHaveText('Top music podcasts');
+  });
+
+  test('a view in which no link was opened is seen from the top', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expectFromTheTop(page, 'Song Exploder');
+    await scrollToTheEnd(page);
+    await page.goBack();
+    await expect(
+      page.getByRole('link', { name: /^Song Exploder/ }),
+    ).toBeFocused();
+
+    await page.goForward();
+
+    await expectFromTheTop(page, 'Song Exploder');
+  });
+
+  test('if the link is not there any more, the view is seen from the top', async ({
+    page,
+    network,
+  }) => {
+    await page.clock.install();
+    await page.goto('/');
+    const card = page.getByRole('link', { name: /^Song Exploder/ });
+    await openAnEpisode(page, card);
+    const entry = topPodcasts.feed.entry.filter(
+      ({ id }) => id.attributes['im:id'] !== '788236947',
+    );
+    network.use(
+      http.get(topPodcastsUrl, () => HttpResponse.json({ feed: { entry } })),
+    );
+    await page.clock.fastForward('05:01');
+
+    await page.evaluate(() => {
+      history.go(-2);
+    });
+
+    await expectFromTheTop(page, 'Top music podcasts');
   });
 });
 
@@ -209,4 +293,29 @@ async function expectFromTheTop(page: Page, heading: string) {
   // Time for Chrome to move the page on its own, as it does when going back.
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+}
+
+function scrolled(page: Page) {
+  return page.evaluate(() => Math.round(window.scrollY));
+}
+
+/** Opens a podcast from the list and one of its episodes. Returns where each view was left. */
+async function openAnEpisode(page: Page, card: Locator) {
+  await expect(page.getByRole('listitem')).toHaveCount(100);
+  await page.evaluate(() => {
+    window.scrollTo(0, 60);
+  });
+  await card.scrollIntoViewIfNeeded();
+  const list = { position: await scrolled(page) };
+  expect(list.position).toBeGreaterThan(0);
+  await card.click();
+
+  const link = page.getByRole('table').getByRole('link').last();
+  await link.scrollIntoViewIfNeeded();
+  const podcast = { link, position: await scrolled(page) };
+  expect(podcast.position).toBeGreaterThan(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/episode\//);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  return { list, podcast };
 }
