@@ -29,6 +29,7 @@ const Stub = createRoutesStub([
       {
         path: 'podcast/:podcastId',
         loader: podcastDetail.loader,
+        shouldRevalidate: podcastDetail.shouldRevalidate,
         HydrateFallback,
         Component: PodcastDetail,
         ErrorBoundary: podcastDetail.ErrorBoundary,

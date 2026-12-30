@@ -93,6 +93,16 @@ describe('changing view', () => {
     expect(document.body).toHaveFocus();
   });
 
+  test('a link to the view that is already open does not move the focus', async () => {
+    renderApp('/podcast/788236947');
+    await screen.findByRole('table');
+    const author = screen.getByRole('link', { name: 'Hrishikesh Hirway' });
+
+    await userEvent.click(author);
+
+    expect(author).toHaveFocus();
+  });
+
   test('opening the app in a view that has to load does not move the focus either', async () => {
     renderApp('/podcast/788236947');
 
@@ -105,38 +115,7 @@ describe('changing view', () => {
 });
 
 describe('navigation indicator', () => {
-  test('it is shown until 300 ms after the new view, even if it arrives at once', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
-    holdTheClock();
-
-    fireEvent.click(card);
-    await untilShown('heading', 'Song Exploder');
-
-    pass(299);
-    expect(indicator()).toBeInTheDocument();
-    pass(1);
-    expect(indicator()).not.toBeInTheDocument();
-  });
-
-  test('with several navigations in a row it is shown until 300 ms after the last one', async () => {
-    renderApp('/');
-    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
-    holdTheClock();
-
-    fireEvent.click(card);
-    await untilShown('heading', 'Song Exploder');
-    pass(200);
-    fireEvent.click(screen.getByRole('link', { name: 'Hans Zimmer - Dune' }));
-    await untilShown('heading', 'Hans Zimmer - Dune');
-
-    pass(299);
-    expect(indicator()).toBeInTheDocument();
-    pass(1);
-    expect(indicator()).not.toBeInTheDocument();
-  });
-
-  test('when the new view has to load, it is shown until it has its data', async () => {
+  test('it is shown when the wait gets to 200 ms, and goes away as soon as the new view arrives', async () => {
     renderApp('/');
     const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     const answer = hold(podcastDetailRequest('788236947'));
@@ -144,15 +123,29 @@ describe('navigation indicator', () => {
 
     fireEvent.click(card);
 
-    pass(10_000);
+    pass(199);
+    expect(indicator()).not.toBeInTheDocument();
+    pass(1);
     expect(indicator()).toBeInTheDocument();
 
-    vi.useRealTimers();
     answer();
-    expect(await screen.findByRole('table')).toBeVisible();
-    await waitFor(() => {
-      expect(indicator()).not.toBeInTheDocument();
-    });
+    await untilShown('heading', 'Song Exploder');
+    expect(indicator()).not.toBeInTheDocument();
+  });
+
+  test('a shorter wait does not show it, not even later', async () => {
+    renderApp('/');
+    const card = await screen.findByRole('link', { name: /^Song Exploder/ });
+    const answer = hold(podcastDetailRequest('788236947'));
+    holdTheClock();
+
+    fireEvent.click(card);
+    pass(199);
+    answer();
+    await untilShown('heading', 'Song Exploder');
+
+    pass(10_000);
+    expect(indicator()).not.toBeInTheDocument();
   });
 
   test('when the new view fails to load, it goes away', async () => {
@@ -178,18 +171,18 @@ describe('navigation indicator', () => {
     renderApp('/');
     const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     hold(podcastDetailRequest('788236947'));
-    holdTheClock();
-    fireEvent.click(card);
-    pass(1000);
-    vi.useRealTimers();
+    const answer = hold(topPodcastsUrl);
+    await userEvent.click(card);
+    expect(await findIndicator()).toBeVisible();
 
     await userEvent.click(homeLink());
 
     expect(indicator()).toBeInTheDocument();
-    expect(await screen.findAllByRole('listitem')).toHaveLength(100);
+    answer();
     await waitFor(() => {
       expect(indicator()).not.toBeInTheDocument();
     });
+    expect(screen.getAllByRole('listitem')).toHaveLength(100);
   });
 
   test('while the server prepares the new view, the previous one stays', async () => {
@@ -199,25 +192,14 @@ describe('navigation indicator', () => {
 
     await userEvent.click(homeLink());
 
+    expect(await findIndicator()).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Not found' })).toBeVisible();
-    expect(indicator()).toBeInTheDocument();
 
     answer();
     expect(await screen.findAllByRole('listitem')).toHaveLength(100);
     await waitFor(() => {
       expect(indicator()).not.toBeInTheDocument();
     });
-  });
-
-  test('a link to the view that is already open shows it, but does not move the focus', async () => {
-    renderApp('/podcast/788236947');
-    await screen.findByRole('table');
-    const author = screen.getByRole('link', { name: 'Hrishikesh Hirway' });
-
-    await userEvent.click(author);
-
-    expect(indicator()).toBeInTheDocument();
-    expect(author).toHaveFocus();
   });
 
   test('opening the app does not show it', async () => {
@@ -229,7 +211,7 @@ describe('navigation indicator', () => {
 });
 
 describe('announcing the load to screen readers', () => {
-  test('it is announced while the new view waits for the server', async () => {
+  test('it is announced when the indicator is shown', async () => {
     renderApp('/');
     const card = await screen.findByRole('link', { name: /^Song Exploder/ });
     await waitFor(() => {
@@ -239,6 +221,7 @@ describe('announcing the load to screen readers', () => {
 
     await userEvent.click(card);
 
+    expect(await findIndicator()).toBeVisible();
     expect(announcement()).toHaveTextContent(/^Loading$/);
 
     answer();
@@ -254,9 +237,11 @@ function homeLink() {
 }
 
 function indicator() {
-  return within(screen.getByRole('banner')).queryByRole('progressbar', {
-    name: 'Loading',
-  });
+  return screen.queryByRole('progressbar', { name: 'Loading' });
+}
+
+function findIndicator() {
+  return screen.findByRole('progressbar', { name: 'Loading' });
 }
 
 /** By its role, because that is what makes a screen reader announce its changes. */

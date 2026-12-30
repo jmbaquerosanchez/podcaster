@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   data,
   useLoaderData,
@@ -43,13 +44,8 @@ const keptFor = 5 * 60 * 1000;
  */
 export async function clientLoader({ serverLoader }: ClientLoaderFunctionArgs) {
   if (kept && Date.now() - kept.since < keptFor) return kept.list;
-
-  const list = await serverLoader<typeof loader>();
-  kept = list.podcasts && { list, since: Date.now() };
-  return list;
+  return serverLoader<typeof loader>();
 }
-// Also when the page opens, to keep the list that comes in it.
-clientLoader.hydrate = true as const;
 
 export function headers({ loaderHeaders }: HeadersArgs) {
   return loaderHeaders;
@@ -61,6 +57,16 @@ export function ErrorBoundary() {
 }
 
 export default function Main() {
-  const { podcasts } = useLoaderData<typeof loader>();
-  return <MainView podcasts={podcasts} />;
+  const list = useLoaderData<typeof loader>();
+
+  // Here and not in the loader, to keep also the list that comes in the page. With
+  // `clientLoader.hydrate` the loader would get it too, but React Router would take it as a
+  // navigation, and would undo what the user had scrolled in the meantime.
+  useEffect(() => {
+    if (list.podcasts && list !== kept?.list) {
+      kept = { list, since: Date.now() };
+    }
+  }, [list]);
+
+  return <MainView podcasts={list.podcasts} />;
 }

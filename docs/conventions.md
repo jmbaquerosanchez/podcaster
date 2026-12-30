@@ -17,7 +17,7 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
 | `contexts/` | El estado que se comparte entre componentes alejados o que se conserva al cambiar de vista |
 
 - **Cada vista y cada componente tiene su carpeta**, con su mismo nombre y con su CSS y su test dentro: `Header/Header.tsx` y `Header/Header.module.css`. También si de momento solo hay un `.tsx`, para no mover archivos al añadir el resto.
-- **Cada contexto es un solo archivo**, que exporta su proveedor y sus hooks: `NavigationContext.tsx`, con `NavigationProvider` y `useNavigationStatus`. No tiene carpeta propia porque no lleva CSS y se prueba desde las vistas.
+- **Cada contexto es un solo archivo**, que exporta su proveedor y sus hooks: `ViewFocusContext.tsx`, con `ViewFocusProvider` y `useViewFocus`. No tiene carpeta propia porque no lleva CSS y se prueba desde las vistas.
 - **Toda vista lleva test**, y `src/ui/views/views.test.ts` falla si a una le falta. Un componente o un hook, solo en el caso que dice el nivel *Vista* de [Tests](#tests).
 
 ## Carpetas de `src/data`

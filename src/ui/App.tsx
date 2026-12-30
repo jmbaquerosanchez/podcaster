@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import styles from './App.module.css';
 import { Header } from './components/Header/Header';
 import { FilterProvider } from './contexts/FilterContext';
-import { NavigationProvider } from './contexts/NavigationContext';
 import { ViewFocusProvider } from './contexts/ViewFocusContext';
 
 interface AppProps {
@@ -13,15 +12,13 @@ interface AppProps {
 /** What surrounds every view, and stays when the view changes. */
 export function App({ children }: AppProps) {
   return (
-    <NavigationProvider>
-      <div className={styles.page}>
-        <Header />
-        <ViewFocusProvider>
-          <main>
-            <FilterProvider>{children}</FilterProvider>
-          </main>
-        </ViewFocusProvider>
-      </div>
-    </NavigationProvider>
+    <div className={styles.page}>
+      <Header />
+      <ViewFocusProvider>
+        <main>
+          <FilterProvider>{children}</FilterProvider>
+        </main>
+      </ViewFocusProvider>
+    </div>
   );
 }

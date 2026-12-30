@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, type RequestHandler } from 'msw';
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
 import { podcastDetailRequest, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
@@ -119,50 +119,50 @@ test.describe('going back and forward', () => {
 });
 
 test.describe('navigation indicator', () => {
-  test('is shown in each navigation, also when going back and forward', async ({
+  test('is shown at the top of the window, over what is there, even far down the list', async ({
     page,
+    network,
   }) => {
-    await page.clock.install();
+    const answer = hold(network, podcastDetailRequest('788236947'));
     await page.goto('/');
-    await expect(page.getByRole('listitem')).toHaveCount(100);
-    await page.getByRole('link', { name: /^Song Exploder/ }).click();
-    await expect(page.getByRole('table')).toBeVisible();
-    await expect(indicator(page)).toBeHidden();
-    // From here on, time only passes when the test says so.
-    await page.clock.pauseAt(Date.now() + 60_000);
+    await scrollToTheEnd(page);
+    const { width = 0 } = page.viewportSize() ?? {};
+    // Its card is not on the screen, and Playwright would go up to click it.
+    await page
+      .getByRole('link', { name: /^Song Exploder/ })
+      .evaluate((card: HTMLElement) => {
+        card.click();
+      });
 
-    await page.goBack();
-    await expect(page.getByRole('listitem')).toHaveCount(100);
     await expect(indicator(page)).toBeVisible();
-    await page.clock.runFor(300);
-    await expect(indicator(page)).toBeHidden();
+    const box = await indicator(page).boundingBox();
+    expect(box).toMatchObject({ x: 0, y: 0 });
+    // On desktop, the place of the scrollbar is not part of it.
+    expect(box?.width).toBeGreaterThan(width - 20);
+    expect(box?.height).toBeLessThan(8);
+    expect(await scrolled(page)).toBeGreaterThan(0);
 
-    await page.goForward();
+    answer();
     await expect(page.getByRole('table')).toBeVisible();
-    await expect(indicator(page)).toBeVisible();
-    await page.clock.runFor(300);
     await expect(indicator(page)).toBeHidden();
   });
 
-  test('going back and forward at once, it is shown until 300 ms after the last navigation', async ({
+  test('is also shown when going back and forward', async ({
     page,
+    network,
   }) => {
-    await page.clock.install();
     await page.goto('/');
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
     await expect(page.getByRole('table')).toBeVisible();
-    await expect(indicator(page)).toBeHidden();
-    await page.clock.pauseAt(Date.now() + 60_000);
-
     await page.goBack();
     await expect(page.getByRole('listitem')).toHaveCount(100);
-    await page.clock.runFor(200);
-    await page.goForward();
-    await expect(page.getByRole('table')).toBeVisible();
+    const answer = hold(network, podcastDetailRequest('788236947'));
 
-    await page.clock.runFor(299);
+    await page.goForward();
+
     await expect(indicator(page)).toBeVisible();
-    await page.clock.runFor(1);
+    answer();
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(indicator(page)).toBeHidden();
   });
 
@@ -170,13 +170,8 @@ test.describe('navigation indicator', () => {
     page,
     network,
   }) => {
-    let answer!: () => void;
-    const answered = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
     await page.goto('/podcast/788236947');
-    // Without a response of its own, the request goes on to its fixed one.
-    network.use(http.get(topPodcastsUrl, () => answered));
+    const answer = hold(network, topPodcastsUrl);
 
     await page.getByRole('link', { name: 'Podcaster' }).click();
 
@@ -192,7 +187,9 @@ test.describe('navigation indicator', () => {
 
   test('the announcement of the load is not interrupted while a podcast opens', async ({
     page,
+    network,
   }) => {
+    const answer = hold(network, podcastDetailRequest('788236947'));
     await page.goto('/');
     const announced = await page
       .getByRole('banner')
@@ -211,6 +208,8 @@ test.describe('navigation indicator', () => {
       });
 
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await expect(indicator(page)).toBeVisible();
+    answer();
 
     await expect(page.getByRole('table')).toBeVisible();
     // It waits for the data and for the code of the view. If the text went away in between, a screen
@@ -218,38 +217,29 @@ test.describe('navigation indicator', () => {
     await expect.poll(() => announced.jsonValue()).toEqual(['Loading', '']);
   });
 
-  test('is in the top right corner, and nothing moves when it goes away', async ({
+  test('nothing moves when it appears or goes away', async ({
     page,
     network,
   }) => {
-    let answer!: () => void;
-    const answered = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    // Its animation changes its size.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/podcast/1043486594');
-    // Without a response of its own, the request goes on to its fixed one.
-    network.use(http.get(topPodcastsUrl, () => answered));
+    const answer = hold(network, topPodcastsUrl);
     const header = page.getByRole('banner');
-    const title = page.getByRole('link', { name: 'Podcaster' });
-    await title.click();
-    await expect(indicator(page)).toBeVisible();
+    const heading = page.getByRole('heading', { level: 1 });
     const before = {
       header: await header.boundingBox(),
-      title: await title.boundingBox(),
+      heading: await heading.boundingBox(),
     };
-    const box = await indicator(page).boundingBox();
-    expect(box && box.x + box.width).toBe(
-      before.header && before.header.x + before.header.width,
-    );
+
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+
+    await expect(indicator(page)).toBeVisible();
+    expect(await header.boundingBox()).toEqual(before.header);
+    expect(await heading.boundingBox()).toEqual(before.heading);
 
     answer();
     await expect(page.getByRole('listitem')).toHaveCount(100);
     await expect(indicator(page)).toBeHidden();
-
     expect(await header.boundingBox()).toEqual(before.header);
-    expect(await title.boundingBox()).toEqual(before.title);
   });
 
   test('is animated, unless the user has asked for less motion', async ({
@@ -274,9 +264,21 @@ test.describe('navigation indicator', () => {
 });
 
 function indicator(page: Page) {
-  return page
-    .getByRole('banner')
-    .getByRole('progressbar', { name: 'Loading', exact: true });
+  return page.getByRole('progressbar', { name: 'Loading', exact: true });
+}
+
+/** Leaves a request of the server waiting until the returned function is called. */
+function hold(
+  network: { use: (...added: RequestHandler[]) => void },
+  request: Parameters<typeof http.get>[0],
+) {
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  // Without a response of its own, the request goes on to its fixed one.
+  network.use(http.get(request, () => answered));
+  return answer;
 }
 
 async function scrollToTheEnd(page: Page) {

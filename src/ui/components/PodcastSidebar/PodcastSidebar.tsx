@@ -16,7 +16,8 @@ export function PodcastSidebar({
 }: PodcastSidebarProps) {
   const path = `/podcast/${podcast.id}`;
   const link = (
-    <Link to={path} className={styles.podcast}>
+    // From an episode, it downloads beforehand the code of the view of the podcast.
+    <Link to={path} prefetch="render" className={styles.podcast}>
       {/* Without alternative text, because the title right below already names the podcast. */}
       <img
         src={podcast.imageUrl}
