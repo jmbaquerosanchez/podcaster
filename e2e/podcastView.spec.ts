@@ -169,9 +169,12 @@ test.describe('opening it from the list without a connection', () => {
   // Chrome writes the failed request to the console.
   test.use({ cleanConsole: false });
 
-  test('shows the sentence, and the app is still usable', async ({ page }) => {
-    await page.goto('/');
-    await page.route('**/*.data', (route) => route.abort());
+  test('shows the sentence, and the app is still usable', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await context.setOffline(true);
 
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
 

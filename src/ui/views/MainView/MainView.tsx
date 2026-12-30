@@ -36,7 +36,11 @@ export function MainView({ podcasts }: MainViewProps) {
         <ul className={styles.podcasts}>
           {found.map((podcast, index) => (
             <li key={podcast.id}>
-              <PodcastCard podcast={podcast} eagerImage={index < eagerImages} />
+              <PodcastCard
+                podcast={podcast}
+                eagerImage={index < eagerImages}
+                prefetch={index === 0}
+              />
             </li>
           ))}
         </ul>

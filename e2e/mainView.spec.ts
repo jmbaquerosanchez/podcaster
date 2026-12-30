@@ -219,10 +219,12 @@ test.describe('getting to the list without a connection', () => {
   // Chrome writes the failed request to the console.
   test.use({ cleanConsole: false });
 
-  test('shows the sentence, and the app is still usable', async ({ page }) => {
-    await page.goto('/podcast/788236947');
-    await expect(page.getByRole('table')).toBeVisible();
-    await page.route('**/_root.data?*', (route) => route.abort());
+  test('shows the sentence, and the app is still usable', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/podcast/788236947', { waitUntil: 'networkidle' });
+    await context.setOffline(true);
 
     await page.getByRole('link', { name: 'Podcaster' }).click();
 
