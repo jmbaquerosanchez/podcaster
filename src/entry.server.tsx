@@ -34,6 +34,15 @@ export default async function handleRequest(
   });
 }
 
+/**
+ * The data alone, which the browser asks for when it changes view. React Router sends them as
+ * text/x-script, a type that Vercel does not compress. The browser reads them the same with any.
+ */
+export function handleDataRequest(response: Response) {
+  response.headers.set('Content-Type', 'text/plain; charset=utf-8');
+  return response;
+}
+
 function scriptHashes(html: string, nonce: string) {
   const scripts = html.matchAll(
     new RegExp(`<script nonce="${nonce}"[^>]*>([\\s\\S]*?)</script>`, 'g'),

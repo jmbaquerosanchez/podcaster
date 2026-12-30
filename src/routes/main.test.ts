@@ -55,6 +55,15 @@ describe.for([
   });
 });
 
+// React Router sends them as text/x-script, which Vercel does not compress: twice the weight.
+test('the data alone travel with a type that the CDN compresses', async () => {
+  const response = await requestPage('/_root.data');
+
+  expect(response.headers.get('Content-Type')).toBe(
+    'text/plain; charset=utf-8',
+  );
+});
+
 test('if Apple does not answer in 5 seconds, it is an error that nobody keeps', async () => {
   const logged = vi.spyOn(console, 'error').mockReturnValue();
   const limit = new AbortController();
