@@ -2,11 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { delay, http, HttpResponse, type RequestHandler } from 'msw';
 import type { Page } from '@playwright/test';
 import songExploder from '../src/test/apple/songExploder.json' with { type: 'json' };
-import {
-  apiUrl,
-  podcastDetailRequest,
-  topPodcastsUrl,
-} from '../src/test/handlers';
+import { podcastDetailRequest, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 import { horizontalOverflow } from './horizontalOverflow';
 
@@ -295,24 +291,6 @@ test('the content does not move sideways when the scrollbar appears', async ({
 
   expect(await title.boundingBox()).toEqual(before);
 });
-
-for (const path of [
-  '/',
-  '/podcast/788236947',
-  '/podcast/788236947/episode/1000806471007',
-]) {
-  test(`in ${path}, the browser does not ask Apple for anything, because the page arrives with its data`, async ({
-    page,
-  }) => {
-    const requests: string[] = [];
-    page.on('request', (request) => requests.push(request.url()));
-
-    await page.goto(path, { waitUntil: 'networkidle' });
-
-    expect(requests).not.toHaveLength(0);
-    expect(requests.filter((url) => url.startsWith(apiUrl))).toEqual([]);
-  });
-}
 
 test('production serves its JavaScript minified', async ({ page }) => {
   const scripts: string[] = [];

@@ -1,9 +1,5 @@
 import * as v from 'valibot';
-import {
-  listLength,
-  type Podcast,
-  type TopPodcasts,
-} from '../../domain/podcast';
+import type { Podcast, TopPodcasts } from '../../domain/podcast';
 import { fetchApi, validate, validItems } from './api';
 import { lightImageUrl } from './lightImageUrl';
 
@@ -37,7 +33,7 @@ export async function fetchTopPodcasts(
   signal: AbortSignal,
 ): Promise<TopPodcasts> {
   const response = await fetchApi(
-    `/us/rss/toppodcasts/limit=${String(listLength)}/genre=1310/json`,
+    '/us/rss/toppodcasts/limit=100/genre=1310/json',
     signal,
   );
   const { feed } = validate(ResponseSchema, response, 'The list');

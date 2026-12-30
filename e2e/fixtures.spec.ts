@@ -1,9 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
-import { apiUrl, topPodcastsUrl } from '../src/test/handlers';
+import { imagesUrl, topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
-const unanswered = `${apiUrl}/unanswered`;
+// An image, because the browser cannot ask other sites for anything but images and audio.
+const unanswered = `${imagesUrl}/unanswered.svg`;
 
 test.describe('network guard', () => {
   // Chrome also writes the blocked request to the console. Without this, the test that expects a
@@ -11,15 +12,24 @@ test.describe('network guard', () => {
   test.use({ cleanConsole: false });
 
   test('a request gets its fixed response', async ({ page, network }) => {
-    network.use(http.get(unanswered, () => HttpResponse.json({ id: 42 })));
+    network.use(
+      http.get(unanswered, () =>
+        HttpResponse.text(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42"/>',
+          { headers: { 'Content-Type': 'image/svg+xml' } },
+        ),
+      ),
+    );
     await page.goto('/');
 
-    const body = await page.evaluate(
-      async (url) => (await fetch(url)).json() as Promise<unknown>,
-      unanswered,
-    );
+    const width = await page.evaluate(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return image.naturalWidth;
+    }, unanswered);
 
-    expect(body).toEqual({ id: 42 });
+    expect(width).toBe(42);
   });
 
   test('a request of the server gets the response of the test too', async ({
@@ -52,10 +62,13 @@ test.describe('network guard', () => {
       await page.goto('/');
       await page.evaluate(
         (url) =>
-          fetch(url).then(
-            () => undefined,
-            () => undefined,
-          ),
+          new Promise<void>((resolve) => {
+            const image = new Image();
+            image.onerror = () => {
+              resolve();
+            };
+            image.src = url;
+          }),
         unanswered,
       );
     },
