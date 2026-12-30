@@ -16,11 +16,11 @@ export function App({ children }: AppProps) {
     <NavigationProvider>
       <div className={styles.page}>
         <Header />
-        <main>
-          <ViewFocusProvider>
+        <ViewFocusProvider>
+          <main>
             <FilterProvider>{children}</FilterProvider>
-          </ViewFocusProvider>
-        </main>
+          </main>
+        </ViewFocusProvider>
       </div>
     </NavigationProvider>
   );

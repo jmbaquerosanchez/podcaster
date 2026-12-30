@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
+import { http, HttpResponse } from 'msw';
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
+import { topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
 
 for (const { width, columns } of [
@@ -139,15 +141,62 @@ test('what is typed in the filter before the JavaScript arrives is applied when 
   await expect(field).toHaveValue('tiesto');
 });
 
-test.describe('coming back without a connection', () => {
+test.describe('coming back to the list', () => {
+  test('nothing is asked for during five minutes', async ({ page }) => {
+    await page.clock.install();
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname === '/_root.data') asked.push(pathname);
+    });
+    const podcast = page.getByRole('link', { name: /^Song Exploder/ });
+    await page.goto('/');
+
+    // The first time, with the list that came in the page.
+    await podcast.click();
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.getByRole('link', { name: 'Podcaster' }).click();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
+    expect(asked).toHaveLength(0);
+
+    await podcast.click();
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.clock.fastForward('05:01');
+    await page.goBack();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
+    expect(asked).toHaveLength(1);
+  });
+
+  test.describe('after an error', () => {
+    // Chrome writes the page with a 500 to the console, and the server its error.
+    test.use({ cleanConsole: false });
+
+    test('the list is asked for again', async ({ page, network }) => {
+      let fails = true;
+      network.use(
+        http.get(topPodcastsUrl, () =>
+          fails ? HttpResponse.json({}, { status: 503 }) : undefined,
+        ),
+      );
+      await page.goto('/');
+      await expect(page.getByRole('alert')).toBeVisible();
+      fails = false;
+
+      await page.getByRole('link', { name: 'Podcaster' }).click();
+
+      await expect(page.getByRole('listitem')).toHaveCount(100);
+    });
+  });
+});
+
+test.describe('getting to the list without a connection', () => {
   // Chrome writes the failed request to the console.
   test.use({ cleanConsole: false });
 
   test('shows the sentence, and the app is still usable', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+    await page.goto('/podcast/788236947');
     await expect(page.getByRole('table')).toBeVisible();
-    await page.route('**/_root.data', (route) => route.abort());
+    await page.route('**/_root.data?*', (route) => route.abort());
 
     await page.getByRole('link', { name: 'Podcaster' }).click();
 

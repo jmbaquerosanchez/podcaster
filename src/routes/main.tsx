@@ -1,6 +1,7 @@
 import {
   data,
   useLoaderData,
+  type ClientLoaderFunctionArgs,
   type HeadersArgs,
   type LoaderFunctionArgs,
 } from 'react-router';
@@ -27,6 +28,28 @@ export async function loader({ request }: LoaderFunctionArgs) {
     { headers: cachePolicy.page },
   );
 }
+
+type LoadedList = ReturnType<typeof useLoaderData<typeof loader>>;
+
+/** The list that the browser already has, and when it got it. Reloading the page empties it. */
+let kept: { list: LoadedList; since: number } | undefined;
+
+/** How long it is shown without asking for another one, in milliseconds. */
+const keptFor = 5 * 60 * 1000;
+
+/**
+ * Coming back to the list does not ask for it again. The cache of the browser would hardly help: it
+ * counts the time since the server made the answer, and the CDN may have had it for an hour.
+ */
+export async function clientLoader({ serverLoader }: ClientLoaderFunctionArgs) {
+  if (kept && Date.now() - kept.since < keptFor) return kept.list;
+
+  const list = await serverLoader<typeof loader>();
+  kept = list.podcasts && { list, since: Date.now() };
+  return list;
+}
+// Also when the page opens, to keep the list that comes in it.
+clientLoader.hydrate = true as const;
 
 export function headers({ loaderHeaders }: HeadersArgs) {
   return loaderHeaders;

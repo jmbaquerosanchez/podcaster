@@ -72,7 +72,8 @@ test('jumping in the history from one podcast to another shows the other one', a
   });
 
   await expect(heading).toHaveText('podcast – Opera that moves');
-  await expect(heading).toBeFocused();
+  // The link that was opened from there.
+  await expect(page.getByRole('link', { name: 'Podcaster' })).toBeFocused();
   await expect(page.getByRole('table')).toContainText(
     'Autumn 2015 season podcast',
   );

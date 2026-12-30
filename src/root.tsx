@@ -1,4 +1,4 @@
-import { Links, Meta, Outlet, Scripts } from 'react-router';
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import { App } from './ui/App';
 import './ui/global.css';
 
@@ -21,6 +21,7 @@ export default function Root() {
       <body>
         <App>
           <Outlet />
+          <ScrollRestoration />
         </App>
         <Scripts />
       </body>
