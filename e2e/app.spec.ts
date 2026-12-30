@@ -13,8 +13,6 @@ interface View {
   path: string;
   heading: string;
   content: string;
-  /** What is typed in the filter after opening the view. */
-  filter?: string;
   responses?: RequestHandler[];
   /**
    * Whether an error is written to the console on purpose. Chrome also writes it when the page
@@ -32,8 +30,7 @@ const views: View[] = [
   },
   {
     name: 'the main view when no podcast matches the filter',
-    path: '/',
-    filter: 'zzz',
+    path: '/?q=zzz',
     heading: 'Top music podcasts',
     content: 'No podcasts match your filter',
   },
@@ -143,16 +140,14 @@ const views: View[] = [
   },
 ];
 
-for (const view of views) {
-  const {
-    name,
-    heading,
-    content,
-    filter,
-    responses = [],
-    logsError = false,
-  } = view;
-
+for (const {
+  name,
+  path,
+  heading,
+  content,
+  responses = [],
+  logsError = false,
+} of views) {
   test.describe(name, () => {
     test.use({ cleanConsole: !logsError });
 
@@ -163,7 +158,7 @@ for (const view of views) {
     test('opens directly by its URL, without violations of WCAG 2.2 AA', async ({
       page,
     }) => {
-      await open(page, view);
+      await page.goto(path);
       await expect(
         page.getByRole('heading', { level: 1, name: heading }),
       ).toBeAttached();
@@ -177,14 +172,11 @@ for (const view of views) {
     });
 
     test('does not scroll sideways', async ({ page }) => {
-      await open(page, view);
+      await page.goto(path);
       await expect(page.getByText(content, { exact: true })).toBeVisible();
 
       expect(await horizontalOverflow(page)).toBe(0);
     });
-
-    // It loads the same as without the filter. What moves later is because of who types in it.
-    if (filter) return;
 
     test('nothing moves while it loads, with slow responses and images', async ({
       page,
@@ -196,7 +188,7 @@ for (const view of views) {
           await delay(300);
         }),
       );
-      await open(page, view);
+      await page.goto(path);
       await expect(page.getByText(content, { exact: true })).toBeVisible();
       await imagesOnScreen(page);
       // The far images are not requested until here, so they arrive in front of the user.
@@ -306,11 +298,6 @@ test('production serves its JavaScript minified', async ({ page }) => {
   // Not minified, React alone takes more than 10,000 lines.
   expect(scripts.join().split('\n').length).toBeLessThan(100);
 });
-
-async function open(page: Page, { path, filter }: View) {
-  await page.goto(path);
-  if (filter) await page.getByRole('searchbox').fill(filter);
-}
 
 /** Waits until the images that are on the screen have loaded. */
 async function imagesOnScreen(page: Page) {

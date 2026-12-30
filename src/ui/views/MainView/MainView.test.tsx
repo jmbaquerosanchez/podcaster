@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
@@ -102,16 +102,18 @@ describe('filtering', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
-  test('the text is still there when coming back from another view', async () => {
+  test('the link of the header leads to the whole list', async () => {
     renderApp('/');
     await screen.findAllByRole('listitem');
     await userEvent.type(field(), 'song expl');
-    await leaveWhenLoaded();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
 
     await userEvent.click(screen.getByRole('link', { name: 'Podcaster' }));
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(1);
-    expect(field()).toHaveValue('song expl');
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(100);
+    });
+    expect(field()).toHaveValue('');
   });
 
   test('if Apple fails, the counter stays empty', async () => {

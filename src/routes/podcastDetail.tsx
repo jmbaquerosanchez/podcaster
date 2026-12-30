@@ -3,6 +3,7 @@ import {
   Outlet,
   useLoaderData,
   useParams,
+  type ClientLoaderFunctionArgs,
   type HeadersArgs,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
@@ -37,6 +38,14 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   return data(result, {
     headers: result.listFailed ? cachePolicy.brief : cachePolicy.page,
   });
+}
+
+/**
+ * Asks for the same as without it. It is here because with it a link with `prefetch` only downloads
+ * the code of these views, and not the data of the podcast.
+ */
+export function clientLoader({ serverLoader }: ClientLoaderFunctionArgs) {
+  return serverLoader<typeof loader>();
 }
 
 export function headers({ loaderHeaders }: HeadersArgs) {

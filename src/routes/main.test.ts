@@ -15,6 +15,13 @@ test('the page arrives with the 100 podcasts, in the same order as in Apple', as
   );
 });
 
+test('with a filter in the URL, the page arrives already filtered', async () => {
+  const page = await (await requestPage('/?q=tiesto')).text();
+
+  expect([...page.matchAll(/href="\/podcast\/(\d+)"/g)]).toHaveLength(1);
+  expect(page).toMatch(/<input[^>]* value="tiesto"/);
+});
+
 // The page has its content from the server, and the browser asks for the data alone when it comes
 // back to the view from another one.
 describe.for([
