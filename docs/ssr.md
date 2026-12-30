@@ -37,8 +37,8 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | 0 | La medición y el punto de partida | Se repite con un comando | Hecha |
 | 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha |
 | 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | Hecha |
-| 3 | La caché de la CDN y la de los datos de Apple en el servidor | Con Apple caído se ven las páginas ya guardadas | |
-| 4 | Precarga, filtro en la URL y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
+| 3 | Las cachés: qué se ve con Apple caído y cuánto pesan los datos | Con Apple caído se ven las páginas ya guardadas | Hecha |
+| 4 | Precarga, filtro en la URL, listado en memoria y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
 | 6 | La comparación con `main`, en el README | | |
 
@@ -92,6 +92,19 @@ Medido en Vercel el 30 de diciembre de 2026, en móvil y con la mediana de tres 
 
 Las tres vistas cumplen la meta de 2 segundos. En el episodio, lo más grande que se ve es su texto, que ya viene en el HTML; en las otras dos es una portada, que hay que descargar aparte.
 
+### Qué cambia con las cachés
+
+- **Con Apple caído se siguen viendo las páginas que la CDN ya tiene**, hasta una semana. El primer día salen al instante. Después, la CDN pregunta antes al servidor, así que si Apple ni siquiera contesta, cada visita espera 5 segundos y luego ve la copia. Cuando Apple vuelve, la página se renueva sola.
+- **Una página que la CDN no tiene** sigue dando la frase de error.
+- **Los datos que se piden al cambiar de vista viajan comprimidos**, y pesan menos que la página entera:
+
+| Vista | Datos, antes | Datos, ahora | Su página |
+|---|---|---|---|
+| Listado | 25,3 kB | 8,9 kB | 13,2 kB |
+| Podcast | 24,6 kB | 9,5 kB | 11,7 kB |
+
+Comprobado en Vercel el 30 de diciembre de 2026, con una rama de prueba que simulaba la caída y acortaba los tiempos de la caché a segundos. Se probaron un error 500, un 502 y un Apple que tarda 5 segundos en fallar.
+
 ### La vuelta atrás en la fase 4
 
 En `main`, toda vista empieza desde arriba y con el foco en su título, también al volver atrás. Aquí seguirá siendo así al pulsar un enlace, pero con los botones Atrás y Adelante del navegador:
@@ -113,7 +126,7 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 | [src/routes/podcastDetail.tsx](../src/routes/podcastDetail.tsx) | Los datos y el estado de podcast y episodio, que comparten la misma respuesta de Apple. Sus dos vistas van en rutas dentro de esta |
 | [src/data/topPodcasts.server.ts](../src/data/topPodcasts.server.ts), [src/data/podcastDetail.server.ts](../src/data/podcastDetail.server.ts) | Lo que carga el servidor |
 | [src/data/apple/cleanHtml.server.ts](../src/data/apple/cleanHtml.server.ts) | Limpia el HTML de las descripciones de los episodios |
-| [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor y calcula su CSP |
+| [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor, calcula su CSP y pone el tipo de los datos |
 
 ### Decisiones
 
@@ -125,6 +138,9 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 - **El `loader` devuelve el error en vez de lanzarlo.** Así la página conserva su título y su cabecera, y es la ruta la que decide el estado y la caché.
 - **El servidor espera a Apple 5 segundos como mucho.** Sin un límite, si Apple no contesta, el usuario mira una página en blanco hasta que Vercel corta la función. Al pasarse, sale la vista de error con un 500 que nadie guarda.
 - **La CDN guarda un 404 cinco minutos**, y no una hora como lo demás. Basta para que muchas visitas seguidas a un enlace roto le cuesten a Apple una sola petición, y un episodio recién publicado no sale como inexistente durante horas. Pasado ese tiempo la CDN vuelve a preguntar antes de responder, sin enseñar la copia vieja mientras tanto.
+- **Los datos se envían como `text/plain`.** React Router los manda como `text/x-script`, un tipo que Vercel no comprime. El navegador los lee igual, porque no mira el tipo.
+- **El navegador no guarda los datos con `max-age`.** Ese tiempo cuenta desde que el servidor generó la copia, y no desde que llega: con 5 minutos, una copia que ya lleva 20 en la CDN llega caducada. Con más tiempo, después de un despliegue podría haber datos viejos con código nuevo. En la fase 4, el listado se guardará en la memoria de la página, que se vacía al recargar.
+- **No hay una caché de los datos de Apple en el servidor.** Solo ayudaría a quien abre una página que la CDN no tiene, que ya responde en menos de un segundo, y habría que mantenerla dentro de los límites del plan gratuito de Vercel. Se volverá a mirar si Apple empieza a rechazar peticiones, por ejemplo cuando los buscadores recorran todos los episodios.
 - **`sanitize-html` en lugar de DOMPurify**, que en Node necesita simular un navegador. Se probaron los dos con los casos de los tests y con 1133 descripciones reales, que hoy llegan todas sin etiquetas, y dan el mismo resultado. El HTML se limpia antes de salir del servidor, así que el navegador no descarga ninguna librería para eso.
 - **Las librerías del servidor van dentro de su build**, salvo React y React Router. `sanitize-html` carga otra librería de una forma que Node permite y Vercel no, y la primera versión publicada con ella no arrancaba: todas las páginas daban 500. Los tests del servidor se ejecutan ahora con esa misma restricción.
 - **Las descripciones no viajan en la página del listado**, que no las muestra. Todo lo que devuelve un `loader` es público y pesa. Las de los episodios sí viajan en la página del podcast, unos 7 kB comprimidos en un podcast normal, porque con ellas la fase 4 podrá abrir un episodio sin pedir nada.
