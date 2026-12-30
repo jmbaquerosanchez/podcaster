@@ -1,8 +1,10 @@
+import { htmlToText } from '../../../domain/htmlToText';
 import type { PodcastDetail } from '../../../domain/podcast';
 import { AudioPlayer } from '../../components/AudioPlayer/AudioPlayer';
 import { EpisodeDescription } from '../../components/EpisodeDescription/EpisodeDescription';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
+import { SharePreview } from '../../components/SharePreview/SharePreview';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
 import { NotFoundView } from '../NotFoundView/NotFoundView';
 import styles from './EpisodeView.module.css';
@@ -27,8 +29,18 @@ export function EpisodeView({ detail, episodeId }: EpisodeViewProps) {
   const episode = detail.episodes.find(({ id }) => id === episodeId);
   if (!episode) return <NotFoundView />;
 
+  const { podcast, shareImageUrl } = detail;
   return (
-    <PodcastLayout podcast={detail.podcast} titleIsViewHeading={false}>
+    <PodcastLayout podcast={podcast} titleIsViewHeading={false}>
+      <SharePreview
+        title={episode.title}
+        description={
+          episode.description
+            ? htmlToText(episode.description)
+            : `An episode of ${podcast.title}, by ${podcast.author}.`
+        }
+        imageUrl={shareImageUrl}
+      />
       <section className={styles.episode}>
         <ViewHeading title={episode.title} className={styles.title} />
         {episode.description && (

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useViewFocus } from '../../contexts/ViewFocusContext';
 import styles from './ViewHeading.module.css';
 
@@ -19,13 +19,13 @@ export function ViewHeading({
 }: ViewHeadingProps) {
   const ref = useViewFocus();
 
-  useEffect(() => {
-    document.title = `${title} | Podcaster`;
-  }, [title]);
-
   return (
-    <h1 ref={ref} tabIndex={-1} className={className}>
-      {children}
-    </h1>
+    <>
+      {/* React puts it in the head, also in the page that the server sends. */}
+      <title>{`${title} | Podcaster`}</title>
+      <h1 ref={ref} tabIndex={-1} className={className}>
+        {children}
+      </h1>
+    </>
   );
 }

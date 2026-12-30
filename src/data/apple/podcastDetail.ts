@@ -61,6 +61,7 @@ export async function fetchPodcastDetail(
   );
   return {
     podcast: toPodcast(podcast),
+    shareImageUrl: podcast.artworkUrl600,
     totalEpisodes: podcast.trackCount,
     episodes: episodes.map(toEpisode),
   };

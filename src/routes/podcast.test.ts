@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 import songExploder from '../test/apple/songExploder.json' with { type: 'json' };
 import { podcastDetailRequest, topPodcastsUrl } from '../test/handlers';
+import { headTags } from '../test/headTags';
 import { requestPage } from '../test/requestPage';
 import { server } from '../test/server';
 
@@ -37,6 +38,63 @@ test('the page of an episode arrives with its description, its audio and its pod
   expect(page).toMatch(/<p[^>]*>Dune Part 3 comes out/);
   expect(page).toMatch(/<audio[^>]*SongExploder222-Dune-Reissue-Part1\.mp3/);
   expect(page).toContain('Song Exploder is a podcast where musicians');
+});
+
+describe('the title of a page and what the preview of a link shows', () => {
+  const cover = `<meta property="og:image" content="${songExploder.results[0]?.artworkUrl600 ?? ''}"/>`;
+
+  test('a podcast', async () => {
+    const tags = await headTags(await requestPage(podcastPath));
+
+    const description = 'content="Song Exploder is a podcast where musicians';
+    expect(tags).toEqual([
+      '<title>Song Exploder | Podcaster</title>',
+      expect.stringContaining(`<meta name="description" ${description}`),
+      '<meta property="og:title" content="Song Exploder"/>',
+      expect.stringContaining(`<meta property="og:description" ${description}`),
+      cover,
+    ]);
+  });
+
+  test('a podcast out of the list, which has no description', async () => {
+    const tags = await headTags(await requestPage('/podcast/1043486594'));
+
+    expect(tags).toContain(
+      '<meta name="description" content="Listen to the latest episodes of podcast – Opera that moves, by English Touring Opera."/>',
+    );
+  });
+
+  test.for([
+    [
+      'in HTML, whose tags are not shown',
+      '<p>Rock &amp; roll</p>\r\n<p>by <b>Queen</b></p>',
+      'Rock &amp; roll by Queen',
+    ],
+    ['very long, which is cut', '🎵'.repeat(300), `${'🎵'.repeat(200)}…`],
+    [
+      'missing',
+      undefined,
+      'An episode of Song Exploder, by Hrishikesh Hirway.',
+    ],
+  ] as const)(
+    'an episode with its description %s',
+    async ([, description, shown]) => {
+      const [podcast, first] = songExploder.results;
+      server.use(
+        http.get(podcastDetailRequest('788236947'), () =>
+          HttpResponse.json({ results: [podcast, { ...first, description }] }),
+        ),
+      );
+
+      expect(await headTags(await requestPage(episodePath))).toEqual([
+        `<meta name="description" content="${shown}"/>`,
+        '<meta property="og:title" content="Hans Zimmer - Dune"/>',
+        `<meta property="og:description" content="${shown}"/>`,
+        cover,
+        '<title>Hans Zimmer - Dune | Podcaster</title>',
+      ]);
+    },
+  );
 });
 
 test('the scripts of a description do not get to the page, not even among its data', async () => {

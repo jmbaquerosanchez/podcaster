@@ -2,6 +2,7 @@ import type { PodcastDetail } from '../../../domain/podcast';
 import { EpisodeTable } from '../../components/EpisodeTable/EpisodeTable';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
+import { SharePreview } from '../../components/SharePreview/SharePreview';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
 import styles from './PodcastView.module.css';
 
@@ -20,9 +21,17 @@ export function PodcastView({ detail }: PodcastViewProps) {
     );
   }
 
-  const { podcast, totalEpisodes, episodes } = detail;
+  const { podcast, shareImageUrl, totalEpisodes, episodes } = detail;
   return (
     <PodcastLayout podcast={podcast} titleIsViewHeading>
+      <SharePreview
+        title={podcast.title}
+        description={
+          podcast.description ??
+          `Listen to the latest episodes of ${podcast.title}, by ${podcast.author}.`
+        }
+        imageUrl={shareImageUrl}
+      />
       <section>
         <h2 className={styles.total}>Episodes: {totalEpisodes}</h2>
         <div className={styles.episodes}>

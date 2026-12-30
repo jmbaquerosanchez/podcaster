@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 import topPodcasts from '../test/apple/topPodcasts.json' with { type: 'json' };
 import { topPodcastsUrl } from '../test/handlers';
+import { headTags } from '../test/headTags';
 import { requestPage } from '../test/requestPage';
 import { server } from '../test/server';
 
@@ -13,6 +14,18 @@ test('the page arrives with the 100 podcasts, in the same order as in Apple', as
   expect([...links].map(([, id]) => id)).toEqual(
     topPodcasts.feed.entry.map(({ id }) => id.attributes['im:id']),
   );
+});
+
+test('the page arrives with its title and what the preview of a link shows', async () => {
+  const description =
+    'Browse the 100 most popular music podcasts and listen to their latest episodes.';
+
+  expect(await headTags(await requestPage('/'))).toEqual([
+    '<title>Top music podcasts | Podcaster</title>',
+    `<meta name="description" content="${description}"/>`,
+    '<meta property="og:title" content="Top music podcasts"/>',
+    `<meta property="og:description" content="${description}"/>`,
+  ]);
 });
 
 test('with a filter in the URL, the page arrives already filtered', async () => {

@@ -24,6 +24,8 @@ export interface Episode {
 /** A podcast with its latest episodes, the newest first. It may have more of them in total. */
 export interface PodcastDetail {
   podcast: Podcast;
+  /** Its cover in JPEG, since some app that previews a link may not read WebP. */
+  shareImageUrl: string;
   totalEpisodes: number;
   episodes: Episode[];
 }
