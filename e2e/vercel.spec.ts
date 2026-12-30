@@ -201,7 +201,7 @@ test.describe('the headers that complement the content security policy', () => {
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
   };
 
-  for (const path of ['/', '/podcast/1', '/favicon.svg']) {
+  for (const path of ['/', '/podcast/788236947', '/favicon.svg']) {
     test(`${path} carries them`, async ({ request }) => {
       const response = await request.get(path);
 
@@ -259,19 +259,25 @@ test('the browser keeps the files with a hash in their name for a year', async (
   }
 });
 
-test('the CDN can keep the page, because every visit gets the same one', async ({
-  request,
-}) => {
-  const first = await request.get('/');
-  const second = await request.get('/');
+for (const path of [
+  '/',
+  '/podcast/788236947',
+  '/podcast/788236947/episode/1000805166323',
+]) {
+  test(`the CDN can keep ${path}, because every visit gets the same page`, async ({
+    request,
+  }) => {
+    const first = await request.get(path);
+    const second = await request.get(path);
 
-  expect(first.headers()['cache-control']).toContain('s-maxage=3600');
-  expect(first.headers()).not.toHaveProperty('set-cookie');
-  expect(await second.text()).toBe(await first.text());
-  expect(second.headers()['content-security-policy']).toBe(
-    first.headers()['content-security-policy'],
-  );
-});
+    expect(first.headers()['cache-control']).toContain('s-maxage=3600');
+    expect(first.headers()).not.toHaveProperty('set-cookie');
+    expect(await second.text()).toBe(await first.text());
+    expect(second.headers()['content-security-policy']).toBe(
+      first.headers()['content-security-policy'],
+    );
+  });
+}
 
 for (const path of ['/', '/favicon.svg']) {
   test(`the browser does not keep ${path}, which has no hash`, async ({

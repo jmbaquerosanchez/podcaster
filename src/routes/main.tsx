@@ -6,17 +6,13 @@ import {
 } from 'react-router';
 import { loadTopPodcasts } from '../data/topPodcasts.server';
 import { MainView } from '../ui/views/MainView/MainView';
-import { headers as cdnHeaders } from './browserOnly';
+import { cachePolicy } from './cachePolicy';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const podcasts = await loadTopPodcasts(request.signal);
 
-  // The CDN must not keep the error, or it would be seen long after Apple is back.
   if (!podcasts) {
-    return data(
-      { podcasts },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
-    );
+    return data({ podcasts }, { status: 500, headers: cachePolicy.never });
   }
   return data(
     {
@@ -28,7 +24,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         imageUrl,
       })),
     },
-    { headers: cdnHeaders() },
+    { headers: cachePolicy.page },
   );
 }
 

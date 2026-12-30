@@ -36,7 +36,7 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 |---|---|---|---|
 | 0 | La medición y el punto de partida | Se repite con un comando | Hecha |
 | 1 | React Router en modo framework, alrededor de la app actual | En Vercel, la segunda petición sale de la CDN y la app funciona sin bloqueos de la CSP | Hecha |
-| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | El listado, hecho en local |
+| 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | El listado, hecho. Podcast y episodio, hechos en local. Falta borrar lo que sobra |
 | 3 | La caché de la CDN y la de los datos de Apple en el servidor | Con Apple caído se ven las páginas ya guardadas | |
 | 4 | Precarga, filtro en la URL y vuelta atrás a la misma posición | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | |
 | 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
@@ -61,17 +61,36 @@ Desplegada, la fase 1 quedó igual que `main` en LCP. Medido el 29 de diciembre 
 - **Al volver al listado desde otra vista**, el navegador pide los datos al servidor. Hasta que llegan, la vista anterior sigue en pantalla, con el indicador en marcha y «Loading» para los lectores de pantalla. Si no hay conexión, aparece la frase de error.
 - **Las 24 horas en `localStorage` ya no se aplican al listado.** De no pedirlo cada vez se encarga la CDN.
 - **Lo que se escribe en el filtro antes de que llegue el JavaScript se aplica después.** Con SSR el campo ya está en la página, y React no se entera por su cuenta de lo que tiene escrito.
-- **Mientras podcast y episodio sigan en el navegador**, el primero que se abre pide a Apple también el listado, porque la descripción solo está ahí.
 
-Medido en local con `npm run lighthouse`, en móvil y con las respuestas fijas de los tests:
+Medido en Vercel el 29 de diciembre de 2026, en móvil y con la mediana de tres pasadas. `main` y esta versión se midieron seguidas:
 
-| Vista | LCP fase 1 | LCP ahora | Nota fase 1 | Nota ahora | JS fase 1 | JS ahora |
+| Vista | LCP `main` | LCP ahora | Nota `main` | Nota ahora | JS `main` | JS ahora |
 |---|---|---|---|---|---|---|
-| Listado | 3200 ms | 1364 ms | 93 | 100 | 135 kB | 114 kB |
-| Podcast | 2471 ms | 2615 ms | 98 | 97 | 133 kB | 132 kB |
-| Episodio | 3366 ms | 3508 ms | 92 | 91 | 133 kB | 132 kB |
+| Listado | 3026 ms | 1696 ms | 94 | 99 | 103 kB | 115 kB |
+| Podcast | 2718 ms | 2730 ms | 95 | 96 | 103 kB | 133 kB |
+| Episodio | 2944 ms | 3136 ms | 95 | 93 | 103 kB | 133 kB |
 
-El listado baja a menos de la mitad, aunque falta confirmarlo en Vercel, con las portadas reales. Podcast y episodio salen unos 100 ms peor, pero piden lo mismo y sus tiempos sin simular no empeoran: Lighthouse simula las conexiones, y el servidor local usa HTTP/1.1. En Vercel, que usa HTTP/2, no debería notarse.
+El listado ya cumple la meta de 2 segundos. Podcast y episodio siguen como en la fase 1, porque en ese momento todavía los pintaba el navegador.
+
+### Qué cambia con podcast y episodio en el servidor
+
+- **El HTML llega con todo**: el podcast, su descripción, la tabla de episodios y, en un episodio, su texto y su reproductor. El navegador ya no le pide datos a Apple en ninguna vista.
+- **Sin JavaScript se lee entero.** En móvil, la descripción del podcast sale completa, porque el botón que muestra el resto no funcionaría.
+- **Un podcast o un episodio que no existe responde 404**, y también cualquier dirección que no sea de la app. Si falla Apple, 500. En los dos casos se ve lo mismo que en `main`.
+- **Si solo falla el listado**, el podcast sale sin su descripción, y la CDN lo guarda cinco minutos en vez de una hora.
+- **Las fechas son siempre las de Madrid.** El servidor no sabe en qué zona horaria está el usuario, y la página es la misma para todos. El momento exacto va en `<time dateTime>`.
+- **Al cambiar de vista, los datos se piden al servidor**, también de un podcast a su episodio, que en `main` era inmediato. La fase 4 lo evita.
+- **En móvil queda un hueco de una línea debajo de una descripción corta.** Es el sitio del botón «Show more»: el servidor no puede saber si hará falta, y si apareciera después movería los episodios.
+
+Medido en local con `npm run lighthouse`, en móvil y con las respuestas fijas de los tests. «Antes» es con solo el listado en el servidor:
+
+| Vista | LCP antes | LCP ahora | Nota antes | Nota ahora | JS antes | JS ahora |
+|---|---|---|---|---|---|---|
+| Listado | 1364 ms | 1357 ms | 100 | 100 | 114 kB | 116 kB |
+| Podcast | 2615 ms | 1137 ms | 97 | 100 | 132 kB | 116 kB |
+| Episodio | 3508 ms | 910 ms | 91 | 100 | 132 kB | 116 kB |
+
+Falta confirmarlo en Vercel, con las portadas reales, donde los tiempos salen algo más altos.
 
 ### La vuelta atrás en la fase 4
 
@@ -89,10 +108,12 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 |---|---|
 | [src/root.tsx](../src/root.tsx) | El documento HTML de todas las páginas. Sustituye a `index.html` |
 | [src/routes.ts](../src/routes.ts) | Las rutas |
-| [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `ui` y, para lo que carga el servidor, los `*.server.ts` de `data` |
-| [src/data/topPodcasts.server.ts](../src/data/topPodcasts.server.ts) | Lo que carga el servidor para el listado |
+| [src/routes/](../src/routes/) | Lo que atiende cada ruta. Es una capa nueva, que puede importar de `domain`, de `ui` y, para lo que carga el servidor, los `*.server.ts` de `data` |
+| [src/routes/cachePolicy.ts](../src/routes/cachePolicy.ts) | Cuánto guarda la CDN cada respuesta |
+| [src/routes/podcastDetail.tsx](../src/routes/podcastDetail.tsx) | Los datos y el estado de podcast y episodio, que comparten la misma respuesta de Apple. Sus dos vistas van en rutas dentro de esta |
+| [src/data/topPodcasts.server.ts](../src/data/topPodcasts.server.ts), [src/data/podcastDetail.server.ts](../src/data/podcastDetail.server.ts) | Lo que carga el servidor |
+| [src/data/apple/cleanHtml.server.ts](../src/data/apple/cleanHtml.server.ts) | Limpia el HTML de las descripciones de los episodios |
 | [src/entry.server.tsx](../src/entry.server.tsx) | Pinta la página en el servidor y calcula su CSP |
-| [src/ui/BrowserRoutes.tsx](../src/ui/BrowserRoutes.tsx) | Las rutas de `main` menos la del listado (`/`), que ya tiene la suya. Desaparece al terminar la fase 2 |
 
 ### Decisiones
 
@@ -101,7 +122,10 @@ Los tests de navegador comprueban la posición y el foco. El anuncio se prueba a
 - **En desarrollo no hay CSP**, porque el servidor de Vite escribe sus propios scripts y estilos. Los tests de navegador la comprueban con la build de producción.
 - **Un archivo que no existe en `/assets` responde 404** desde una ruta propia, y nadie lo guarda. Sin ella, la ruta comodín devolvería una página con estado 200.
 - **El `loader` devuelve el error en vez de lanzarlo.** Así la página conserva su título y su cabecera, y es la ruta la que decide el estado y la caché.
-- **Las descripciones no viajan en la página del listado**, que no las muestra. Todo lo que devuelve un `loader` es público y pesa.
+- **El servidor espera a Apple 5 segundos como mucho.** Sin un límite, si Apple no contesta, el usuario mira una página en blanco hasta que Vercel corta la función. Al pasarse, sale la vista de error con un 500 que nadie guarda.
+- **La CDN guarda un 404 cinco minutos**, y no una hora como lo demás. Basta para que muchas visitas seguidas a un enlace roto le cuesten a Apple una sola petición, y un episodio recién publicado no sale como inexistente durante horas. Pasado ese tiempo la CDN vuelve a preguntar antes de responder, sin enseñar la copia vieja mientras tanto.
+- **`sanitize-html` en lugar de DOMPurify**, que en Node necesita simular un navegador. Se probaron los dos con los casos de los tests y con 1133 descripciones reales, que hoy llegan todas sin etiquetas, y dan el mismo resultado. El HTML se limpia antes de salir del servidor, así que el navegador no descarga ninguna librería para eso.
+- **Las descripciones no viajan en la página del listado**, que no las muestra. Todo lo que devuelve un `loader` es público y pesa. Las de los episodios sí viajan en la página del podcast, unos 7 kB comprimidos en un podcast normal, porque con ellas la fase 4 podrá abrir un episodio sin pedir nada.
 - **React va en un archivo aparte del código de la app**, y lo que comparten varias rutas, en otro ([vite.config.ts](../vite.config.ts)). Por defecto salía un archivo por cada combinación de rutas: más peticiones y peor comprimidas.
 - **En los tests de navegador, cada worker sirve la app dentro de su propio proceso** ([e2e/fixtures.ts](../e2e/fixtures.ts)). Un test puede así decidir qué responde Apple también al servidor, sin afectar a los que van en paralelo.
 - **El servidor está en París (`cdg1`)**, por donde entran a Vercel las visitas desde España. Por defecto estaría en Estados Unidos.

@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { http, HttpResponse } from 'msw';
+import songExploder from '../src/test/apple/songExploder.json' with { type: 'json' };
 import topPodcasts from '../src/test/apple/topPodcasts.json' with { type: 'json' };
 import { topPodcastsUrl } from '../src/test/handlers';
 import { expect, test } from './fixtures';
@@ -75,6 +76,59 @@ test('jumping in the history from one podcast to another shows the other one', a
   await expect(page.getByRole('table')).toContainText(
     'Autumn 2015 season podcast',
   );
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the podcast can be read whole, and each episode has its link', async ({
+    page,
+  }) => {
+    const [, ...episodes] = songExploder.results;
+    await page.goto('/podcast/788236947');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Song Exploder',
+    );
+    await expect(
+      page.getByRole('link', { name: 'Hrishikesh Hirway', exact: true }),
+    ).toBeVisible();
+    const description = page.getByText(/^Song Exploder is a podcast/);
+    await expect(description).toBeVisible();
+    // Nothing would happen on pressing the button that shows the rest.
+    expect(await isCut(description)).toBe(false);
+    await expect(page.getByRole('button')).toHaveCount(0);
+    const links = await page
+      .getByRole('row')
+      .getByRole('link')
+      .evaluateAll((all) =>
+        all.map((link) => [link.textContent, link.getAttribute('href')]),
+      );
+    expect(links).toEqual(
+      episodes.map(({ trackName, trackId }) => [
+        trackName,
+        `/podcast/788236947/episode/${String(trackId)}`,
+      ]),
+    );
+  });
+});
+
+test.describe('opening it from the list without a connection', () => {
+  // Chrome writes the failed request to the console.
+  test.use({ cleanConsole: false });
+
+  test('shows the sentence, and the app is still usable', async ({ page }) => {
+    await page.goto('/');
+    await page.route('**/*.data', (route) => route.abort());
+
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Something went wrong. Please try again later.',
+    );
+    await expect(page.getByRole('heading', { name: 'Podcast' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Podcaster' })).toBeVisible();
+  });
 });
 
 test.describe('the description', () => {

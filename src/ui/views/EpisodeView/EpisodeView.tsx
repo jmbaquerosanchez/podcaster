@@ -1,22 +1,20 @@
-import { useParams } from 'react-router';
-import { useEpisode } from '../../../data/useEpisode';
+import type { PodcastDetail } from '../../../domain/podcast';
 import { AudioPlayer } from '../../components/AudioPlayer/AudioPlayer';
 import { EpisodeDescription } from '../../components/EpisodeDescription/EpisodeDescription';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
-import { useReportWaiting } from '../../contexts/NavigationContext';
 import { NotFoundView } from '../NotFoundView/NotFoundView';
 import styles from './EpisodeView.module.css';
 
-export function EpisodeView() {
-  const { podcastId = '', episodeId = '' } = useParams();
-  const result = useEpisode(podcastId, episodeId);
-  useReportWaiting(result.status === 'loading');
+interface EpisodeViewProps {
+  /** The detail of its podcast. Without it, the view says that something went wrong. */
+  detail: PodcastDetail | undefined;
+  episodeId: string;
+}
 
-  if (result.status === 'loading') return null;
-  if (result.status === 'notFound') return <NotFoundView />;
-  if (result.status === 'error') {
+export function EpisodeView({ detail, episodeId }: EpisodeViewProps) {
+  if (!detail) {
     return (
       <>
         <ViewHeading title="Episode" className="visuallyHidden" />
@@ -25,9 +23,12 @@ export function EpisodeView() {
     );
   }
 
-  const { podcast, episode } = result.data;
+  // Apple only gives the latest ones.
+  const episode = detail.episodes.find(({ id }) => id === episodeId);
+  if (!episode) return <NotFoundView />;
+
   return (
-    <PodcastLayout podcast={podcast} titleIsViewHeading={false}>
+    <PodcastLayout podcast={detail.podcast} titleIsViewHeading={false}>
       <section className={styles.episode}>
         <ViewHeading title={episode.title} className={styles.title} />
         {episode.description && (

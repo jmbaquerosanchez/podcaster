@@ -1,5 +1,8 @@
 import type { Podcast, PodcastDetail } from '../domain/podcast';
-import { cachedPodcastDetail, fetchPodcastDetail } from './apple/podcastDetail';
+import {
+  cachedPodcastDetail,
+  fetchAndSavePodcastDetail,
+} from './apple/cachedPodcastDetail';
 import type { Result } from './result';
 import { useCachedRequest } from './cache/useCachedRequest';
 import { useTopPodcasts } from './useTopPodcasts';
@@ -22,7 +25,7 @@ export function useFromPodcastDetail<T extends { podcast: Podcast }>(
   const topPodcasts = useTopPodcasts();
   const result = useCachedRequest(
     () => cachedPodcastDetail(podcastId),
-    (signal) => fetchPodcastDetail(podcastId, signal),
+    (signal) => fetchAndSavePodcastDetail(podcastId, signal),
   );
 
   if (result.status !== 'success') return result;

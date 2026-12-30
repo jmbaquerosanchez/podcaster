@@ -13,12 +13,13 @@
   white-space: pre-line;
 }
 
-/* Until it is expanded. It only cuts it on a mobile. */
+/* Until it is expanded. It only cuts it on a mobile, and if there is JavaScript to expand it. */
 .cut {
   composes: description;
 }
 
 .toggle {
+  display: none;
   padding: var(--space-xs) 0;
   border: none;
   background: none;
@@ -32,19 +33,21 @@
   text-decoration: underline;
 }
 
+.spare {
+  composes: toggle;
+  visibility: hidden;
+}
+
 /* The width at which the sidebar goes above the episodes, in PodcastLayout.module.css */
-@media (width < 45rem) {
+@media (scripting: enabled) and (width < 45rem) {
   .cut {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
   }
-}
 
-/* Beside the episodes, the description does not push them, and it is always whole */
-@media (width >= 45rem) {
   .toggle {
-    display: none;
+    display: inline-block;
   }
 }

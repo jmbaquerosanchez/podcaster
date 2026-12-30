@@ -1,21 +1,17 @@
-import { useParams } from 'react-router';
-import { usePodcastDetail } from '../../../data/usePodcastDetail';
+import type { PodcastDetail } from '../../../domain/podcast';
 import { EpisodeTable } from '../../components/EpisodeTable/EpisodeTable';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastLayout } from '../../components/PodcastLayout/PodcastLayout';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
-import { useReportWaiting } from '../../contexts/NavigationContext';
-import { NotFoundView } from '../NotFoundView/NotFoundView';
 import styles from './PodcastView.module.css';
 
-export function PodcastView() {
-  const { podcastId = '' } = useParams();
-  const result = usePodcastDetail(podcastId);
-  useReportWaiting(result.status === 'loading');
+interface PodcastViewProps {
+  /** Without it, the view says that something went wrong. */
+  detail: PodcastDetail | undefined;
+}
 
-  if (result.status === 'loading') return null;
-  if (result.status === 'notFound') return <NotFoundView />;
-  if (result.status === 'error') {
+export function PodcastView({ detail }: PodcastViewProps) {
+  if (!detail) {
     return (
       <>
         <ViewHeading title="Podcast" className="visuallyHidden" />
@@ -24,14 +20,14 @@ export function PodcastView() {
     );
   }
 
-  const { podcast, totalEpisodes, episodes } = result.data;
+  const { podcast, totalEpisodes, episodes } = detail;
   return (
     <PodcastLayout podcast={podcast} titleIsViewHeading>
       <section>
         <h2 className={styles.total}>Episodes: {totalEpisodes}</h2>
         <div className={styles.episodes}>
           {episodes.length > 0 ? (
-            <EpisodeTable detail={result.data} />
+            <EpisodeTable detail={detail} />
           ) : (
             <p className={styles.empty}>No episodes available</p>
           )}

@@ -147,7 +147,7 @@ export default defineConfig([
                 { file: { categories: 'entry' } },
                 { element: { type: 'routes' } },
               ],
-              allow: { to: { element: { type: 'ui' } } },
+              allow: { to: { element: { types: ['ui', 'domain'] } } },
             },
             {
               from: { element: { type: 'routes' } },

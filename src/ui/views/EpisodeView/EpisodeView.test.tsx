@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 import songExploder from '../../../test/apple/songExploder.json' with { type: 'json' };
-import { podcastDetailRequest, topPodcastsUrl } from '../../../test/handlers';
-import { hold } from '../../../test/hold';
+import { podcastDetailRequest } from '../../../test/handlers';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 
@@ -147,46 +146,19 @@ describe('the description', () => {
   });
 });
 
-describe('loading', () => {
-  test('coming from the podcast, it is shown at once without asking Apple again, with the focus on its title', async () => {
-    renderApp('/podcast/788236947');
-    const link = await screen.findByRole('link', {
-      name: 'Hans Zimmer - Dune',
-    });
-    const request = vi.spyOn(globalThis, 'fetch');
+test('coming from the podcast, the focus goes to its title', async () => {
+  renderApp('/podcast/788236947');
 
-    await userEvent.click(link);
+  await userEvent.click(
+    await screen.findByRole('link', { name: 'Hans Zimmer - Dune' }),
+  );
 
-    const heading = screen.getByRole('heading', {
-      level: 1,
-      name: 'Hans Zimmer - Dune',
-    });
-    await waitFor(() => {
-      expect(heading).toHaveFocus();
-    });
-    expect(request).not.toHaveBeenCalled();
+  const heading = await screen.findByRole('heading', {
+    level: 1,
+    name: 'Hans Zimmer - Dune',
   });
-
-  test('opened by its URL, nothing is shown until both the detail and the list arrive', async () => {
-    const answer = {
-      list: hold(topPodcastsUrl),
-      detail: hold(podcastDetailRequest('788236947')),
-    };
-    const saved = vi.spyOn(Storage.prototype, 'setItem');
-    renderApp(duneUrl);
-
-    answer.detail();
-    // What arrives is saved before it reaches the view.
-    await waitFor(() => {
-      expect(saved).toHaveBeenCalledOnce();
-    });
-    expect(screen.getByRole('main')).toBeEmptyDOMElement();
-
-    answer.list();
-    expect(
-      await screen.findByRole('heading', { name: 'Hans Zimmer - Dune' }),
-    ).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Description:' })).toBeVisible();
+  await waitFor(() => {
+    expect(heading).toHaveFocus();
   });
 });
 
@@ -200,16 +172,6 @@ describe('when there is no episode to show', () => {
     await waitFor(() => {
       expect(document.title).toBe('Not found | Podcaster');
     });
-  });
-
-  test('if it is not among the ones of the detail, says so without waiting for the list', async () => {
-    hold(topPodcastsUrl);
-
-    renderApp('/podcast/788236947/episode/1000000000000');
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Not found' }),
-    ).toBeVisible();
   });
 
   test('if its podcast does not exist, shows "Not found"', async () => {

@@ -54,6 +54,7 @@ test.describe('navigation indicator', () => {
     await expect(indicator(page)).toBeHidden();
 
     await page.goForward();
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(indicator(page)).toBeVisible();
     await page.clock.runFor(300);
     await expect(indicator(page)).toBeHidden();
@@ -89,7 +90,7 @@ test.describe('navigation indicator', () => {
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
     });
-    await page.goto('/does/not/exist');
+    await page.goto('/podcast/788236947');
     // Without a response of its own, the request goes on to its fixed one.
     network.use(http.get(topPodcastsUrl, () => answered));
 
@@ -97,7 +98,7 @@ test.describe('navigation indicator', () => {
 
     await expect(indicator(page)).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Not found',
+      'Song Exploder',
     );
 
     answer();
@@ -128,8 +129,8 @@ test.describe('navigation indicator', () => {
     await page.getByRole('link', { name: /^Song Exploder/ }).click();
 
     await expect(page.getByRole('table')).toBeVisible();
-    // First it waits for the code of the view, and then for Apple. If the text went away in between,
-    // a screen reader would say it twice.
+    // It waits for the data and for the code of the view. If the text went away in between, a screen
+    // reader would say it twice.
     await expect.poll(() => announced.jsonValue()).toEqual(['Loading', '']);
   });
 
@@ -141,14 +142,15 @@ test.describe('navigation indicator', () => {
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
     });
-    // Without a response of its own, the request goes on to its fixed one.
-    network.use(http.get(podcastDetailRequest('788236947'), () => answered));
     // Its animation changes its size.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/podcast/788236947');
-    await expect(indicator(page)).toBeVisible();
+    await page.goto('/podcast/1043486594');
+    // Without a response of its own, the request goes on to its fixed one.
+    network.use(http.get(topPodcastsUrl, () => answered));
     const header = page.getByRole('banner');
     const title = page.getByRole('link', { name: 'Podcaster' });
+    await title.click();
+    await expect(indicator(page)).toBeVisible();
     const before = {
       header: await header.boundingBox(),
       title: await title.boundingBox(),
@@ -159,7 +161,7 @@ test.describe('navigation indicator', () => {
     );
 
     answer();
-    await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(100);
     await expect(indicator(page)).toBeHidden();
 
     expect(await header.boundingBox()).toEqual(before.header);
@@ -173,7 +175,8 @@ test.describe('navigation indicator', () => {
     network.use(
       http.get(podcastDetailRequest('788236947'), () => delay('infinite')),
     );
-    await page.goto('/podcast/788236947');
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Song Exploder/ }).click();
     await expect(indicator(page)).toBeVisible();
     const animations = () =>
       indicator(page).evaluate((shown) => shown.getAnimations().length);

@@ -24,12 +24,12 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
 
 | Carpeta | Qué va en ella |
 |---|---|
-| La raíz | La interfaz de la capa: los hooks de datos, `use*.ts`, con el tipo `Result` que devuelven, y lo que carga el servidor, `*.server.ts` |
+| La raíz | La interfaz de la capa: lo que carga el servidor, `*.server.ts`, y los hooks de datos, `use*.ts`, con el tipo `Result` que devuelven. Las vistas ya no usan los hooks, que se borran al terminar la fase 2 de [ssr.md](ssr.md) |
 | `apple/` | Lo que sabe de los podcasts: cómo pedírselos a Apple, cómo leer sus respuestas y en qué forma se guardan |
 | `cache/` | El mecanismo para guardar y recuperar datos, sin saber cuáles son, y el hook genérico que mira la caché antes de pedirlos |
 
 - **`ui` solo importa los hooks de la raíz.** ESLint no le deja importar los de `cache/`, que son internos.
-- **`routes` solo importa los `*.server.ts`**, para sus `loader`. React Router hace fallar la build si uno acaba en el navegador.
+- **`routes` solo importa los `*.server.ts` de la raíz**, para sus `loader`. React Router hace fallar la build si uno acaba en el navegador. Por eso también lleva ese sufijo lo que no debe descargarse nunca, como `apple/cleanHtml.server.ts`, que trae una librería entera.
 - **Las dependencias van en un solo sentido:** la raíz usa `apple/` y `cache/`, y `apple/` usa `cache/`. `cache/` no importa nada de `apple/`, así que si Apple cambia sus datos solo cambia `apple/`.
 
 ## Componentes
@@ -48,7 +48,8 @@ Las que comprueba ESLint están solo en `eslint.config.js`: las capas, las libre
     | { status: 'success'; data: T };
   ```
 
-- **Lo que carga el servidor devuelve los datos o `undefined`**, con el error ya registrado. El `loader` de la ruta decide con eso el estado y la caché de la respuesta, y la vista recibe los datos por props.
+- **Lo que carga el servidor devuelve los datos o que han fallado**, con el error ya registrado, y nunca lanza. El `loader` de la ruta decide con eso el estado y la caché de la respuesta, con una de las políticas de `src/routes/cachePolicy.ts`, y la vista recibe los datos por props: sin ellos, muestra la frase de error.
+- **El servidor pide los datos a Apple con `requestForPage`**, que pone el límite de espera y registra el error.
 - **Lo que conviene saber de la app en uso se registra con `src/observability/report.ts`**, el único sitio que decide adónde va: hoy, a la consola; un servicio como Sentry se conectaría solo ahí. `observability` es una capa más, que no importa de ninguna y que pueden usar `data` y `ui`.
 - **`reportError`, para un error que la app supera**, con su mensaje y su traza. Los de las peticiones los registra la capa `data`, así que cuando la vista recibe `status: 'error'` ya están en la consola, y solo le queda mostrar la frase.
 - **`reportWarning`, para cuando la app sigue con un plan B**, como no poder guardar en la caché. Junto con los errores, es lo único que puede aparecer en la consola, y se avisa una vez por carga de página, no en cada intento: con eso basta para saber que pasa, y no se llena la consola de quien no puede hacer nada con el aviso.
@@ -60,6 +61,7 @@ Stylelint comprueba todas salvo la de `visuallyHidden` (`stylelint.config.js`). 
 - Las clases, en camelCase: `.cardTitle`.
 - Lo que solo leen los lectores de pantalla lleva `className="visuallyHidden"`, la única clase global. Está en `src/ui/global.css`.
 - Los colores, los espaciados y la tipografía salen de las variables de `src/ui/global.css`. Si falta una, se añade ahí.
+- Lo que se esconde hasta que el JavaScript lo muestra va dentro de `@media (scripting: enabled)`. Sin JavaScript, nadie lo mostraría.
 - Las medidas, en `rem`, para que crezcan con el tamaño de letra del usuario. Los bordes, en píxeles.
 
 ## Tests
@@ -74,7 +76,7 @@ Cada comportamiento se prueba en el más barato de los cuatro niveles que pueda 
 | Navegador | Solo lo que los demás no pueden observar, en Chrome y con la build de producción: que navegar no recarga el documento, que cada URL se abre directamente, que la consola queda limpia, que se puede usar con teclado, que nada se mueve al cargar y que axe no encuentra infracciones de WCAG 2.2 AA. axe va aquí y no en Vista porque el navegador simulado no calcula colores y no vería los fallos de contraste; pasa por cada vista y cada estado (error, no encontrado), en tamaño de escritorio y de móvil. | `e2e/*.spec.ts`. Las peticiones a la API, las del navegador y las del servidor, se interceptan con las mismas respuestas fijas de `src/test/`, y `network.use()` las cambia para un solo test | `npm run test:e2e -- <file>` |
 
 - El nombre dice lo que se observa, no cómo está hecho: «links to the main view».
-- Una vista se monta con `renderApp(ruta)`, que incluye el router y los contextos. Los `loader` se ejecutan ahí mismo, así que el listado hay que esperarlo; en la app llega dentro de la página.
+- Una vista se monta con `renderApp(ruta)`, que incluye el router y los contextos. Los `loader` se ejecutan ahí mismo, así que el contenido hay que esperarlo; en la app llega dentro de la página.
 - Los elementos se buscan por su rol y su nombre accesible.
 
 ## Comentarios
