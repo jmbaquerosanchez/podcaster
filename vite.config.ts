@@ -8,7 +8,11 @@ const serverTests = 'src/routes/**/*.test.ts';
 
 export default defineConfig({
   // The plugin of React Router does not work inside Vitest.
-  plugins: [!process.env.VITEST && reactRouter(), previewWithVercelHeaders()],
+  plugins: [
+    !process.env.VITEST && reactRouter(),
+    bundleServerLibraries(),
+    previewWithVercelHeaders(),
+  ],
   build: {
     rolldownOptions: {
       output: {
@@ -50,12 +54,32 @@ export default defineConfig({
           environment: 'node',
           include: [serverTests],
           globalSetup: ['src/test/buildServer.ts'],
+          // Like in Vercel: a build that loads an ES module with `require` fails here too.
+          execArgv: ['--no-require-module'],
           setupFiles: ['src/test/guards.ts'],
         },
       },
     ],
   },
 });
+
+/**
+ * Puts the libraries inside the server build. From node_modules, sanitize-html would load an ES module
+ * with `require`: Node allows it, but Vercel does not, and the server would not start.
+ */
+function bundleServerLibraries(): Plugin {
+  return {
+    name: 'bundle-server-libraries',
+    apply: 'build',
+    config: () => ({
+      ssr: {
+        noExternal: true,
+        // The code of Vercel that calls the server also uses them, and there has to be only one copy.
+        external: ['react', 'react-dom', 'react-router'],
+      },
+    }),
+  };
+}
 
 /** Makes `vite preview` send the headers of vercel.json, so that the browser tests check what is deployed. */
 export function previewWithVercelHeaders(): Plugin {
