@@ -9,14 +9,11 @@ export const paths = [
 
 export const origin = 'http://localhost:4173';
 
-/**
- * @param {'desktop' | 'mobile'} profile
- * @param {'error' | 'warn'} level Only `error` makes the command fail.
- */
-export function lighthouseConfig(profile, level) {
+/** @param {'desktop' | 'mobile'} profile */
+export function lighthouseConfig(profile) {
   /** @param {number} minScore */
   const atLeast = (minScore) => [
-    level,
+    'error',
     { minScore, aggregationMethod: 'median' },
   ];
 
@@ -48,7 +45,7 @@ export function lighthouseConfig(profile, level) {
       },
       assert: {
         includePassedAssertions: true,
-        // The lowest scores, out of 1.
+        // The lowest scores, out of 1. With one below, the command fails.
         assertions: {
           'categories:performance': atLeast(0.95),
           'categories:accessibility': atLeast(1),

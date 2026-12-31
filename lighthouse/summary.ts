@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { paths } from './config.js';
 import { median } from './median.js';
 
@@ -20,6 +20,8 @@ printRow(['---', '---', ...categories.map(() => '---')]);
 
 for (const profile of ['desktop', 'mobile']) {
   const manifest = `lighthouse-report/${profile}/manifest.json`;
+  // If desktop does not reach its scores, mobile is not measured.
+  if (!existsSync(manifest)) continue;
   const runs = JSON.parse(readFileSync(manifest, 'utf8')) as Run[];
 
   for (const path of paths) {
