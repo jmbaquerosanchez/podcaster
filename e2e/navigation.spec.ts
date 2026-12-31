@@ -27,6 +27,35 @@ test.describe('changing view', () => {
 
     await expectFromTheTop(page, 'Song Exploder');
   });
+
+  // The one of the page that the server sent is taken over by React, instead of adding another.
+  test('the description for the preview of a link changes with the view, and there is only one', async ({
+    page,
+    network,
+  }) => {
+    const entry = topPodcasts.feed.entry.map((podcast) => ({
+      ...podcast,
+      summary: { label: 'First line.\r\n\r\nSecond line.' },
+    }));
+    network.use(
+      http.get(topPodcastsUrl, () => HttpResponse.json({ feed: { entry } })),
+    );
+    const description = page.locator('meta[name="description"]');
+    await page.goto('/podcast/788236947');
+    await expect(description).toHaveAttribute(
+      'content',
+      'First line. Second line.',
+    );
+
+    await page.getByRole('link', { name: 'Hans Zimmer - Dune' }).click();
+
+    await expect(page).toHaveTitle('Hans Zimmer - Dune | Podcaster');
+    await expect(description).toHaveCount(1);
+    await expect(description).toHaveAttribute(
+      'content',
+      /^Dune Part 3 comes out/,
+    );
+  });
 });
 
 test.describe('going back and forward', () => {

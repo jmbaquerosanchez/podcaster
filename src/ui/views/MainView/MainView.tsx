@@ -3,6 +3,7 @@ import type { TopPodcasts } from '../../../domain/podcast';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { PodcastCard } from '../../components/PodcastCard/PodcastCard';
 import { PodcastFilter } from '../../components/PodcastFilter/PodcastFilter';
+import { SharePreview } from '../../components/SharePreview/SharePreview';
 import { ViewHeading } from '../../components/ViewHeading/ViewHeading';
 import { useFilterText } from '../../hooks/useFilterText';
 import styles from './MainView.module.css';
@@ -25,6 +26,10 @@ export function MainView({ podcasts }: MainViewProps) {
   return (
     <>
       <ViewHeading title="Top music podcasts" className="visuallyHidden" />
+      <SharePreview
+        title="Top music podcasts"
+        description="Browse the 100 most popular music podcasts and listen to their latest episodes."
+      />
       <PodcastFilter text={text} onTextChange={setText} count={found?.length} />
       {!found && <ErrorMessage />}
       {found?.length === 0 && <p>No podcasts match your filter</p>}

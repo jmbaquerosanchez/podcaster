@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { headTags } from '../test/headTags';
 import { requestPage } from '../test/requestPage';
 
 test.for(['/does/not/exist', '/podcast', '/podcast/788236947/other'])(
@@ -13,3 +14,9 @@ test.for(['/does/not/exist', '/podcast', '/podcast/788236947/other'])(
     expect(await response.text()).toContain('Not found</h1>');
   },
 );
+
+test('its page only says its title', async () => {
+  expect(await headTags(await requestPage('/does/not/exist'))).toEqual([
+    '<title>Not found | Podcaster</title>',
+  ]);
+});

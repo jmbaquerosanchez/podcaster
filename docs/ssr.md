@@ -39,7 +39,7 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | 2 | Las rutas pasan al servidor: el listado, después podcast y episodio, y al final se borra lo que sobra | Las vistas se leen enteras sin JavaScript | Hecha |
 | 3 | Las cachés: qué se ve con Apple caído y cuánto pesan los datos | Con Apple caído se ven las páginas ya guardadas | Hecha |
 | 4 | Filtro en la URL, listado en memoria, vuelta atrás a la misma posición y paso inmediato de un podcast a sus episodios | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | Hecha |
-| 5 | Portadas del tamaño justo, buscadores y vista previa al compartir | El LCP en móvil baja de 2 segundos | |
+| 5 | El título, la descripción y la imagen de cada página, para los buscadores y la vista previa al compartir | Llegan en el HTML, sin JavaScript | Hecha |
 | 6 | La comparación con `main`, en el README | | |
 
 ### Lo que cuesta la fase 1
@@ -122,6 +122,18 @@ Los tests de navegador comprueban la posición, el foco y el texto que se anunci
 - **Escribir no pide nada al servidor**, porque el navegador ya tiene los 100 podcasts. El botón Atrás sale del listado, en vez de ir letra a letra.
 - **La CDN guarda una copia por cada filtro**, así que el primero que abre directamente una dirección con uno espera a Apple.
 
+### La vista previa al compartir
+
+En `main`, el HTML de todas las páginas dice «Podcaster», y el título de cada una lo pone después el JavaScript. Las apps que enseñan una vista previa del enlace no suelen ejecutarlo, así que todas salen iguales. Aquí cada página llega con los suyos:
+
+| Página | Título | Descripción | Imagen |
+|---|---|---|---|
+| Listado | «Top music podcasts» | Una frase fija | No lleva |
+| Podcast | Su nombre | La suya. Apple solo la da con el listado, así que un podcast de fuera lleva una frase con su nombre y su autor | Su portada |
+| Episodio | Su nombre | La suya, sin las etiquetas HTML. Si no tiene, una frase con su podcast y su autor | La portada del podcast |
+
+La descripción se corta a los 200 caracteres. Una página de error o que no existe solo lleva título.
+
 ## Cómo está hecho
 
 | Archivo | Qué hace |
@@ -137,6 +149,9 @@ Los tests de navegador comprueban la posición, el foco y el texto que se anunci
 
 ### Decisiones
 
+- **El título y la vista previa los pintan las propias vistas**, con los `<title>` y `<meta>` de React 19, que los lleva a la cabecera ([ViewHeading.tsx](../src/ui/components/ViewHeading/ViewHeading.tsx) y [SharePreview.tsx](../src/ui/components/SharePreview/SharePreview.tsx)). React Router lo recomienda en lugar de su `meta`, y así una página de error o que no existe lleva también su título sin repetir en la ruta qué se está viendo.
+- **La imagen de la vista previa va en JPEG**, y no en el WebP que usan las vistas, porque no está claro que lo admitan todas las apps. Es la portada de 600 px que da Apple: la más pesada de los 100 podcasts son 215 kB.
+- **No hay sitemap, datos estructurados ni portadas de varios tamaños.** El LCP en móvil ya baja de 2 segundos, en móvil las portadas apenas pesarían menos y la app no busca visitas desde los buscadores.
 - **React Router 7 y no 8.** `@vercel/react-router`, la integración con Vercel, todavía no admite la 8. Sus paquetes van con la versión exacta, porque tienen que coincidir.
 - **La CSP lleva el hash de cada script, y no un nonce.** React Router escribe scripts dentro del HTML, y la CSP tiene que permitir esos y ningún otro. Un nonce tendría que cambiar en cada visita, y la CDN entrega la misma página a todos. El que aparece en `entry.server.tsx` no sale del servidor: marca los scripts de React Router para saber cuáles llevan hash, y se borra antes de responder.
 - **El navegador no puede pedir datos a Apple.** Solo lo hace el servidor, así que la CSP solo deja al navegador pedir datos a la propia app.
