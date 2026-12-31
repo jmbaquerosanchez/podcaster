@@ -2,13 +2,13 @@
 
 La rama `ssr` es una alternativa a la app de `main`: la misma aplicación, optimizada con renderizado en el servidor. No tiene que cumplir los requisitos de la prueba técnica, que ya cumple `main`.
 
-Mientras dure la migración, el [README](../README.md) describe la app de `main`. Lo que ya es distinto está aquí.
+Cuánto se gana, qué se pierde y cuándo elegiría cada una está en el [README](../README.md). Aquí está cómo se ha hecho, fase a fase, y por qué así.
 
 ## Objetivo
 
 En `main`, el HTML llega vacío. La primera portada espera a que se descargue el JavaScript, a que Apple responda y a que React pinte el listado. Con SSR, el HTML llega con el listado ya pintado y sale de la CDN de Vercel, así que esas esperas desaparecen, salvo para quien entra cuando la CDN aún no tiene la página.
 
-La meta es un LCP en móvil por debajo de 2 segundos.
+La meta era un LCP en móvil por debajo de 2 segundos, y las tres vistas la cumplen.
 
 ## Punto de partida
 
@@ -40,7 +40,7 @@ Cada paso es un PR hacia `ssr` y deja una app completa.
 | 3 | Las cachés: qué se ve con Apple caído y cuánto pesan los datos | Con Apple caído se ven las páginas ya guardadas | Hecha |
 | 4 | Filtro en la URL, listado en memoria, vuelta atrás a la misma posición y paso inmediato de un podcast a sus episodios | De un podcast a un episodio no se piden datos, y la vuelta atrás cumple [lo de abajo](#la-vuelta-atrás-en-la-fase-4) | Hecha |
 | 5 | El título, la descripción y la imagen de cada página, para los buscadores y la vista previa al compartir | Llegan en el HTML, sin JavaScript | Hecha |
-| 6 | La comparación con `main`, en el README | | |
+| 6 | La comparación con `main`, en el README, y las notas de móvil obligatorias en la CI | Las dos versiones publicadas están medidas seguidas, y la CI falla si el móvil baja de 95 | Hecha |
 
 ### Lo que cuesta la fase 1
 
